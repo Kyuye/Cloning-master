@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab Primer Designer</title>
+
+    <!--
+      Content-Security-Policy, defence in depth behind the real control: the
+      engine declares no WASM imports, so it has no network capability at all.
+
+      connect-src 'none' is the important directive. It is only possible
+      because the bundler inlines the WASM as base64, so the page never fetches
+      its own code. No remote origin appears anywhere in this policy.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none';
+               script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';
+               style-src 'self' 'unsafe-inline';
+               img-src 'self' data:;
+               font-src 'self';
+               connect-src 'none';
+               object-src 'none';
+               frame-src 'none';
+               child-src 'none';
+               form-action 'none';
+               base-uri 'none';
+               manifest-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <!-- STYLES -->
+  </head>
+
+  <body>
+    <div class="wrap">
+      <div class="masthead">
+        <h1>Lab Primer Designer</h1>
+        <span class="offline-badge">offline &middot; no network</span>
+        <span class="spacer"></span>
+        <span class="dim" id="engine-version">loading engine&hellip;</span>
+        <button class="ghost small" id="theme-toggle" type="button">Theme</button>
+      </div>
+      <p class="subtitle">
+        Every calculation runs in this tab, in a WebAssembly engine with no imports
+        &mdash; it has no way to reach the network. Sequences stay in memory unless you
+        save them yourself.
+      </p>
+
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-panel="panel-template" type="button">1 &middot; Template</button>
+        <button class="tab" data-panel="panel-compare" type="button">2 &middot; Compare</button>
+        <button class="tab" data-panel="panel-guided" type="button">2b &middot; Guided</button>
+        <button class="tab" data-panel="panel-design" type="button">3 &middot; Design</button>
+        <button class="tab" data-panel="panel-freeze" type="button">4 &middot; Freeze &amp; export</button>
+        <button class="tab" data-panel="panel-library" type="button">Library</button>
+      </nav>
+
+      <!-- ------------------------------------------------------- template -->
+      <section class="panel" id="panel-template">
+        <h2>Template</h2>
+        <textarea
+          id="seq-input"
+          spellcheck="false"
+          placeholder="Paste FASTA, GenBank, or plain sequence."
+        ></textarea>
+        <div class="row">
+          <div class="field">
+            <label for="topology">Topology</label>
+            <select id="topology">
+              <option value="auto">From file / ask</option>
+              <option value="circular">Circular (plasmid)</option>
+              <option value="linear">Linear</option>
+            </select>
+          </div>
+          <button class="primary" id="load-btn" type="button">Load</button>
+          <label class="field">
+            <span class="hint">or open a local file</span>
+            <input type="file" id="file-input" accept=".fa,.fasta,.gb,.gbk,.genbank,.txt,.seq" />
+          </label>
+          <button class="ghost" id="demo-btn" type="button">Load a synthetic example</button>
+        </div>
+        <div class="summary" id="sequence-summary" hidden>
+          <span><strong id="seq-name"></strong></span>
+          <span id="seq-length"></span>
+          <span id="seq-topology"></span>
+          <span id="seq-gc"></span>
+        </div>
+        <div class="panel blocked" id="import-warnings" hidden></div>
+        <div id="features" hidden></div>
+        <div id="repeats" hidden></div>
+      </section>
+
+      <!-- -------------------------------------------------------- compare -->
+      <section class="panel" id="panel-compare" hidden>
+        <h2>Compare source with target</h2>
+        <p class="hint">
+          Paste the intended final sequence. Small changes are reported base by base;
+          large ones are summarised at reading-frame level, because a 1.2&nbsp;kb swap
+          listed as 1,200 substitutions tells you nothing.
+        </p>
+        <textarea id="target-input" spellcheck="false" placeholder="Target (final) sequence"></textarea>
+        <div class="row">
+          <div class="field">
+            <label for="min-orf">Min ORF (aa)</label>
+            <input type="number" id="min-orf" min="10" max="1000" value="80" />
+          </div>
+          <button class="primary" id="compare-btn" type="button">Compare</button>
+        </div>
+        <div id="compare-results"></div>
+      </section>
+
+      <!-- --------------------------------------------------------- guided -->
+      <section class="panel" id="panel-guided" hidden>
+        <h2>Guided manual edits</h2>
+        <p class="hint">
+          For when you know what to change but not what the finished sequence
+          looks like. Describe the edits round by round and the program builds
+          every intermediate plasmid and the final molecule &mdash; which you then
+          confirm. Each round edits the <em>previous round&rsquo;s product</em>, so
+          a coordinate is a coordinate on that molecule, not on the original.
+        </p>
+
+        <div class="row">
+          <button class="ghost" id="g-add-round" type="button">+ Round</button>
+          <button class="ghost" id="g-undo" type="button">Undo</button>
+          <button class="ghost" id="g-redo" type="button">Redo</button>
+          <span class="hint" id="g-history"></span>
+          <button class="primary" id="g-run" type="button">Build the molecule</button>
+        </div>
+
+        <div id="g-rounds"></div>
+
+        <details id="g-add-op-box">
+          <summary>Add an edit</summary>
+          <div class="row">
+            <div class="field">
+              <label for="g-op-round">Round</label>
+              <select id="g-op-round"></select>
+            </div>
+            <div class="field">
+              <label for="g-op-kind">Operation</label>
+              <select id="g-op-kind">
+                <option value="POINT_MUTATION">Point mutation</option>
+                <option value="INSERTION">Insertion</option>
+                <option value="SUBSTITUTION">Substitution</option>
+                <option value="DELETION">Deletion</option>
+                <option value="INVERSION">Inversion</option>
+                <option value="DOMAIN_SWAP">Domain swap</option>
+                <option value="FUSION">Fusion</option>
+                <option value="REPEAT_COPY_CHANGE">Repeat copy change</option>
+                <option value="ADD_TAG">Add tag</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" id="g-fields"></div>
+          <div class="row">
+            <button class="primary" id="g-add-op" type="button">Add edit</button>
+          </div>
+          <p class="hint" id="g-op-note"></p>
+        </details>
+
+        <div id="g-results"></div>
+      </section>
+
+      <!-- --------------------------------------------------------- design -->
+      <section class="panel" id="panel-design" hidden>
+        <h2>Design</h2>
+        <div class="row">
+          <div class="field">
+            <label for="mode">Mode</label>
+            <select id="mode">
+              <option value="pcr">Plain PCR pair</option>
+              <option value="cloning">Cloning (SDM / In-Fusion / Inverse PCR)</option>
+              <option value="check">Check primers I already have</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mode-pcr">
+          <div class="row">
+            <div class="field">
+              <label for="region-start">Region from</label>
+              <input type="number" id="region-start" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="region-end">to</label>
+              <input type="number" id="region-end" min="1" value="1000" />
+            </div>
+            <div class="field">
+              <label for="shift">Anchor shift</label>
+              <input type="number" id="shift" min="0" max="40" value="5" />
+            </div>
+            <div class="field">
+              <label for="max-results">Max candidates</label>
+              <input type="number" id="max-results" min="1" max="60" value="10" />
+            </div>
+            <button class="primary" id="design-btn" type="button">Design PCR pair</button>
+          </div>
+        </div>
+
+        <div id="mode-cloning" hidden>
+          <div class="row">
+            <div class="field">
+              <label for="method">Method</label>
+              <select id="method">
+                <option value="SDM">SDM</option>
+                <option value="INFUSION">In-Fusion</option>
+                <option value="INVERSE_PCR">Inverse PCR</option>
+              </select>
+            </div>
+            <span class="hint" id="method-note">The three methods rank equally; order is not priority.</span>
+          </div>
+
+          <div id="opts-SDM">
+            <h3>Edit</h3>
+            <div class="row">
+              <div class="field">
+                <label for="edit-start">At position</label>
+                <input type="number" id="edit-start" min="1" value="1200" />
+              </div>
+              <div class="field">
+                <label for="edit-length">Replacing (bp)</label>
+                <input type="number" id="edit-length" min="0" value="3" />
+              </div>
+              <div class="field grow">
+                <label for="edit-replacement">With bases (blank = deletion)</label>
+                <input type="text" id="edit-replacement" spellcheck="false" value="TTT" />
+              </div>
+              <div class="field">
+                <label for="sdm-overlap">Overlap (bp)</label>
+                <input type="number" id="sdm-overlap" min="10" max="60" value="15" />
+              </div>
+            </div>
+          </div>
+
+          <div id="opts-INFUSION" hidden>
+            <h3>Backbone</h3>
+            <div class="row">
+              <div class="field">
+                <label for="linearization">Opened by</label>
+                <select id="linearization">
+                  <option value="RE_DIGEST">Restriction digest</option>
+                  <option value="INVERSE_PCR">Inverse PCR</option>
+                </select>
+              </div>
+              <div class="field" id="field-enzyme">
+                <label for="enzyme">Enzyme</label>
+                <input type="text" id="enzyme" value="EcoRI" />
+              </div>
+              <div class="field" id="field-cut">
+                <label for="cut-at">Cut at</label>
+                <input type="number" id="cut-at" min="1" value="1000" />
+              </div>
+              <div class="field" id="field-removed" hidden>
+                <label for="removed-start">Remove from</label>
+                <input type="number" id="removed-start" min="1" value="1000" />
+              </div>
+              <div class="field" id="field-removed-end" hidden>
+                <label for="removed-end">to</label>
+                <input type="number" id="removed-end" min="1" value="1400" />
+              </div>
+            </div>
+            <h3>Inserts <span class="hint">1 to 3 in one round</span></h3>
+            <div id="inserts"></div>
+            <div class="row">
+              <button class="ghost small" id="add-insert" type="button">+ Insert</button>
+              <button class="ghost small" id="remove-insert" type="button">&minus; Insert</button>
+            </div>
+          </div>
+
+          <div id="opts-INVERSE_PCR" hidden>
+            <div class="row">
+              <div class="field">
+                <label for="inv-start">Remove from</label>
+                <input type="number" id="inv-start" min="1" value="1000" />
+              </div>
+              <div class="field">
+                <label for="inv-end">to</label>
+                <input type="number" id="inv-end" min="1" value="1300" />
+              </div>
+              <div class="field">
+                <label for="inv-circular">Final product</label>
+                <select id="inv-circular">
+                  <option value="linear">Linear amplicon only</option>
+                  <option value="circular">Circular plasmid</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="inv-route">Recircularization</label>
+                <select id="inv-route">
+                  <option value="NONE">None specified</option>
+                  <option value="IN_FUSION_OVERLAP">Subsequent In-Fusion</option>
+                </select>
+              </div>
+            </div>
+            <p class="hint">
+              Inverse PCR linearises; it is not an assembly chemistry. Asking for a
+              circular plasmid without a validated route is reported as
+              <code>NO_ASSEMBLY_ROUTE</code>. T4 ligation is not supported.
+            </p>
+          </div>
+
+          <div class="row">
+            <button class="primary" id="clone-btn" type="button">Design &amp; run all three gates</button>
+          </div>
+        </div>
+
+        <div id="mode-check" hidden>
+          <div class="row">
+            <div class="field grow">
+              <label for="own-fwd">Forward 5&prime;&rarr;3&prime;</label>
+              <input type="text" id="own-fwd" spellcheck="false" />
+            </div>
+            <div class="field grow">
+              <label for="own-rev">Reverse 5&prime;&rarr;3&prime;</label>
+              <input type="text" id="own-rev" spellcheck="false" />
+            </div>
+            <button class="primary" id="check-btn" type="button">Check pair</button>
+          </div>
+          <p class="hint">
+            Re-checked from the sequence: the 3&prime; core is located on the template,
+            any 5&prime; tail is split off, and the core alone sets the Tm.
+          </p>
+        </div>
+
+        <div id="results"></div>
+
+        <!-- ------------------------------------------- strategy ranking -->
+        <div id="compare-strategies">
+          <h3>Compare strategies</h3>
+          <p class="hint">
+            Capture a design you have configured above, change the method or the
+            parameters, capture it again, then rank them. Each entry is a design
+            you set up: nothing is invented to fill a comparison, because an
+            enzyme or a cut site the engine guessed would not be a strategy you
+            could run.
+          </p>
+          <div class="row">
+            <button class="ghost" id="shelf-add" type="button">Capture this design</button>
+            <button class="ghost" id="shelf-clear" type="button">Clear</button>
+            <div class="field">
+              <label for="rank-mode">Mode</label>
+              <select id="rank-mode">
+                <option value="auto">Auto &mdash; rank and recommend</option>
+                <option value="manual">Manual &mdash; measure only</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rank-objective">Lab objective</label>
+              <select id="rank-objective">
+                <option value="">none stated</option>
+                <option value="SPECIFICITY">specificity</option>
+                <option value="REAGENT_COST">reagent cost</option>
+                <option value="SHORT_PRIMERS">shorter primers</option>
+                <option value="REPEAT_STABILITY">repeat stability</option>
+                <option value="FEWEST_STEPS">fewest steps</option>
+                <option value="FASTEST">fastest</option>
+              </select>
+            </div>
+            <button class="primary" id="rank-btn" type="button">Rank</button>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="price-currency">Currency</label>
+              <input type="text" id="price-currency" placeholder="leave empty" size="6" />
+            </div>
+            <div class="field">
+              <label for="price-synth">per synthetic bp</label>
+              <input type="number" id="price-synth" min="0" step="any" />
+            </div>
+            <div class="field">
+              <label for="price-base">per oligo base</label>
+              <input type="number" id="price-base" min="0" step="any" />
+            </div>
+            <div class="field">
+              <label for="price-oligo">per oligo</label>
+              <input type="number" id="price-oligo" min="0" step="any" />
+            </div>
+            <div class="field">
+              <label for="price-pcr">per PCR</label>
+              <input type="number" id="price-pcr" min="0" step="any" />
+            </div>
+          </div>
+          <p class="hint">
+            Prices are optional and local. With no currency the cheapest answer is
+            ranked by synthesis length and oligo length and says so: the engine
+            does not invent prices.
+          </p>
+          <div id="shelf"></div>
+          <div id="rank-results"></div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------- freeze -->
+      <section class="panel" id="panel-freeze" hidden>
+        <h2>Freeze &amp; export</h2>
+        <p class="hint">
+          Freezing re-runs all three gates on the design you selected. The verdicts
+          from browsing candidates are not reused.
+        </p>
+        <div class="row">
+          <div class="field">
+            <label for="design-id">Design ID</label>
+            <input type="text" id="design-id" value="D-2026-001" />
+          </div>
+          <div class="field">
+            <label for="project-id">Project</label>
+            <input type="text" id="project-id" value="P-01" />
+          </div>
+          <div class="field">
+            <label for="revision">Revision</label>
+            <input type="number" id="revision" min="1" value="1" />
+          </div>
+          <div class="field">
+            <label for="exp-date">Date (local)</label>
+            <input type="text" id="exp-date" placeholder="YYYY-MM-DD" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field grow">
+            <label for="subject">Subject</label>
+            <input type="text" id="subject" value="" />
+          </div>
+          <div class="field grow">
+            <label for="owner">Designer</label>
+            <input type="text" id="owner" value="" />
+          </div>
+        </div>
+
+        <h3>Reaction</h3>
+        <div class="row">
+          <div class="field">
+            <label for="polymerase">Polymerase</label>
+            <select id="polymerase">
+              <option value="">Not selected</option>
+              <option value="SuperFi II">Platinum SuperFi II 2&times;</option>
+              <option value="KOD">KOD Hot Start 2&times;</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sku-confirmed">SKU confirmed</label>
+            <select id="sku-confirmed">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="template-ul">Template &micro;L</label>
+            <input type="number" id="template-ul" min="1" max="2" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label for="primer-stock">Primer stock &micro;M</label>
+            <input type="number" id="primer-stock" step="0.1" placeholder="unknown" />
+          </div>
+          <div class="field">
+            <label for="template-stock">Template ng/&micro;L</label>
+            <input type="number" id="template-stock" step="0.1" placeholder="unknown" />
+          </div>
+          <div class="field">
+            <label for="extension">Extension</label>
+            <select id="extension">
+              <option value="LAB_DEFAULT">40 s/kb (lab default)</option>
+              <option value="HARD">45 s/kb (difficult template)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="n-reactions">Reactions</label>
+            <input type="number" id="n-reactions" min="1" max="384" value="1" />
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="freeze-btn" type="button">Freeze design</button>
+          <button class="ghost" id="export-btn" type="button">Export workbook (.xlsx)</button>
+        </div>
+        <div id="freeze-results"></div>
+      </section>
+
+      <!-- -------------------------------------------------------- library -->
+      <section class="panel" id="panel-library" hidden>
+        <h2>Encrypted local library</h2>
+        <p class="hint">
+          One file you choose the location of, encrypted with a passphrase
+          (AES-GCM, key derived by PBKDF2-SHA256). It records which oligos you have
+          already ordered, so you do not buy the same tube twice. Nothing is saved
+          until you press save.
+        </p>
+        <div class="panel blocked" id="library-caution">
+          <h3>Before you use this</h3>
+          <p>
+            A library puts sequence on disk, where backups and search indexing can
+            reach it. That is why it is encrypted and why nothing is written
+            automatically. <strong>The passphrase cannot be recovered</strong> &mdash;
+            there is no reset, by design.
+          </p>
+        </div>
+        <div class="row">
+          <div class="field grow">
+            <label for="passphrase">Passphrase</label>
+            <input type="password" id="passphrase" autocomplete="new-password" />
+          </div>
+          <button class="ghost" id="new-library" type="button">New library</button>
+          <label class="field">
+            <span class="hint">open an existing one</span>
+            <input type="file" id="library-file" accept=".pdlib" />
+          </label>
+        </div>
+        <div class="summary" id="library-summary" hidden></div>
+        <div class="row">
+          <button class="primary" id="save-library" type="button" disabled>Save library to a file</button>
+          <button class="ghost" id="add-to-library" type="button" disabled>Add the frozen design</button>
+        </div>
+        <h3>Has this oligo been ordered before?</h3>
+        <div class="row">
+          <div class="field grow">
+            <label for="lookup-seq">Sequence 5&prime;&rarr;3&prime;</label>
+            <input type="text" id="lookup-seq" spellcheck="false" />
+          </div>
+          <button class="ghost" id="lookup-btn" type="button" disabled>Look up</button>
+        </div>
+        <div id="library-results"></div>
+      </section>
+
+      <div class="statusbar" id="status">
+        <span class="status-dot info"></span>
+        <span class="status-text">Starting&hellip;</span>
+      </div>
+
+      <footer>
+        <p>
+          A pass from all three gates means the sequence, thermodynamics, reaction
+          model and reconstructed product agree. It is an in-silico result, not a
+          prediction of wet-lab success, and the researcher remains the approver.
+        </p>
+      </footer>
+    </div>
+    <!-- SCRIPTS -->
+  </body>
+</html>

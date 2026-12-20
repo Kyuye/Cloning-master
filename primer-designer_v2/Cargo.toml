@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dna-core",
+    "crates/jsonio",
+    "crates/digest",
+    "crates/primer-thermo",
+    "crates/primer-design",
+    "crates/cloning",
+    "crates/sequence-diff",
+    "crates/reaction-sim",
+    "crates/product-validator",
+    "crates/pipeline",
+    "crates/protocol",
+    "crates/freeze",
+    "crates/xlsx",
+    "crates/specificity",
+    "crates/repeat-analysis",
+    "crates/strategy",
+    "crates/guided",
+    "crates/codon",
+    "crates/fileio",
+    "crates/wasm-api",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "UNLICENSED"
+publish = false
+
+# Deliberately empty. Adding a dependency here reintroduces the supply-chain
+# exposure that PRD 11 calls out, and breaks `cargo build --offline`.
+[workspace.dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

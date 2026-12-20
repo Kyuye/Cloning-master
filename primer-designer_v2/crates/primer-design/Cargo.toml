@@ -1,0 +1,15 @@
+[package]
+name = "primer-design"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+dna-core = { path = "../dna-core" }
+primer-thermo = { path = "../primer-thermo" }
+specificity = { path = "../specificity" }

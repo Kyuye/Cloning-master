@@ -1,0 +1,34 @@
+[package]
+name = "wasm-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.rust]
+unsafe_code = "allow"
+
+[dependencies]
+dna-core = { path = "../dna-core" }
+jsonio = { path = "../jsonio" }
+digest = { path = "../digest" }
+primer-thermo = { path = "../primer-thermo" }
+specificity = { path = "../specificity" }
+fileio = { path = "../fileio" }
+primer-design = { path = "../primer-design" }
+cloning = { path = "../cloning" }
+pipeline = { path = "../pipeline" }
+reaction-sim = { path = "../reaction-sim" }
+product-validator = { path = "../product-validator" }
+sequence-diff = { path = "../sequence-diff" }
+protocol = { path = "../protocol" }
+freeze = { path = "../freeze" }
+xlsx = { path = "../xlsx" }
+repeat-analysis = { path = "../repeat-analysis" }
+strategy = { path = "../strategy" }
+guided = { path = "../guided" }
+codon = { path = "../codon" }
