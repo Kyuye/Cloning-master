@@ -24,3 +24,12 @@ lake build
 | `CloningSpec.Recombination` | Layer 4F | **Gateway BP↔LR Reversibility & Index Orthogonality**, `ccdB` swap, **Cre-Lox / Flp-FRT** Direct-repeat excision base conservation & Inverted-repeat involution, **RMCE** heterospecific non-cross-reaction, **Polymerase–Chemistry Coupling** (USER `dU` stalling & TA/Blunt), Annealed Oligo CIP guard, BioBrick RFC10 idempotent scar |
 | `CloningSpec.Translation` | Layer 5A | Complete 64-codon standard genetic code, **Codon-Aligned Concatenation Theorem**, **In-Frame Fusion & Tag Preservation**, frameshift detection, stop-free fusion, **PRD T23 synonymous mismatch**, RBS spacing & C-terminal stop replacement |
 | `CloningSpec.MasterGate` | Layer 6 | Explicit `Assumptions` with dependent `CertifiedPass` proof term (`unknown_assumption_never_certifies`, `notAssessable_never_certifies`), strict 3-gate conjunction (`certify_iff_all_gates_and_assumptions`), 6-corruption blocking, **Diagnostic Gel Distinguishability**, and **Multi-Round Lineage Composition Theorem** |
+
+## End-to-End Worked Example & Adversarial Fault Suites (4 Modules)
+
+| Module | Covered Cloning Methods | Verified Positive Paths & Faults |
+| :--- | :--- | :--- |
+| `CloningSpec.T4WorkedExample` | T4 Directional Double-Digest (EcoRI + BamHI) | Full Gate 1–3 + SantaLucia (1998) exact `(dH, dS)` + 37 bp exact product + rotated target + ORF + `CertifiedPass` + 6 adversarial faults |
+| `CloningSpec.SdmAndInversePcrExample` | Liu–Naismith SDM, Origin-Crossing SDM, Back-to-Back / KLD SDM, Inverse PCR | `TAC→TGG` (`Y→W`) mutation, unmutated source core binding, origin-crossing wrap edit, divergent arc partition, T28, + 6 adversarial faults |
+| `CloningSpec.InFusionGibsonGoldenGateExample` | In-Fusion (3'→5' Exo), Gibson (5'→3' Exo), 4-Part MoClo Golden Gate (BsaI) | KpnI 3'-OH vs EcoRI 5'-OH chew-back asymmetry, 2-insert In-Fusion (44 bp), 3-insert Gibson (56 bp), 4-part MoClo `UniqueRingGraph 4` & zero short subcycles, + 4 adversarial faults |
+| `CloningSpec.AllOtherMethodsExample` | Gateway (BP→LR), Cre-Lox/Flp-FRT/RMCE, TA/TOPO-D, USER, Annealed Oligo (sgRNA), BioBrick RFC10, Diagnostic Gel | Two-round Gateway `ValidLineage`, Cre excision/inversion involution & RMCE, Q5 `dU` stalling vs Q5U, sgRNA Pol III `TTTT` & CIP phosphorylation trap, asymmetric vs symmetric diagnostic gel resolution |

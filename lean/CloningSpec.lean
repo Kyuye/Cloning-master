@@ -10,3 +10,6 @@ import CloningSpec.Recombination
 import CloningSpec.Translation
 import CloningSpec.MasterGate
 import CloningSpec.T4WorkedExample
+import CloningSpec.SdmAndInversePcrExample
+import CloningSpec.InFusionGibsonGoldenGateExample
+import CloningSpec.AllOtherMethodsExample
