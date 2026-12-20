@@ -9,3 +9,4 @@ import CloningSpec.HomologyAssembly
 import CloningSpec.Recombination
 import CloningSpec.Translation
 import CloningSpec.MasterGate
+import CloningSpec.T4WorkedExample
