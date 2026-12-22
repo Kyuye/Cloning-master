@@ -248,4 +248,128 @@ theorem single_round_master_soundness
     ValidLineage [r] source target ∧ r.certified = true :=
   ⟨ValidLineage.step hin hout (ValidLineage.empty target), r.certified_eq_true⟩
 
+-- ---------------------------------------------------------------------------
+-- Part 4: Lab Reagent Inventory Profile (My Lab vs Universal) & Route Gate
+-- ---------------------------------------------------------------------------
+
+/-- Supported lab polymerase presets (mapped onto physical `PolymeraseClass` & annealing convention).
+    * `PlatinumSuperFiII`: Thermo Platinum SuperFi II (blunt proofreading, universal 60 °C annealing,
+      1.75 mM Mg2+, GC-tolerant up to 75%, stalls at dU).
+    * `KodHotStart`: Merck/Toyobo KOD Hot Start (blunt proofreading, up to 21 kb plasmid, stalls at dU).
+    * `StandardTaq`: Non-proofreading 3'-A overhang polymerase (required for TA cloning).
+    * `UracilTolerantQ5U`: Engineered B-family polymerase compatible with USER cloning. -/
+inductive PolymerasePreset where
+  | PlatinumSuperFiII
+  | KodHotStart
+  | StandardTaq
+  | UracilTolerantQ5U
+  deriving DecidableEq, Repr
+
+def polymerasePresetClass : PolymerasePreset → PolymeraseClass
+  | PolymerasePreset.PlatinumSuperFiII => PolymeraseClass.StandardProofreading
+  | PolymerasePreset.KodHotStart => PolymeraseClass.StandardProofreading
+  | PolymerasePreset.StandardTaq => PolymeraseClass.Taq
+  | PolymerasePreset.UracilTolerantQ5U => PolymeraseClass.UracilTolerantProofreading
+
+/-- High-level cloning route selectable by the strategy router. -/
+inductive CloningRoute where
+  | T4RestrictionLigation
+  | PointSdmLiuNaismith
+  | SplitInsertSdmDirect
+  | SplitInsertOverlapCloner
+  | MultiFragOverlapCloner
+  | BackToBackKld
+  | GoldenGateTypeIIS
+  | UserCloning
+  | GatewayRecombination
+  | TaCloning
+  deriving DecidableEq, Repr
+
+/-- Explicit lab reagent inventory controlling which routes are physically executable in a lab.
+    One universal engine powers both `myLabProfile` (e.g. NEB T4 + NEB DpnI + ELPIS Overlap Cloner
+    37 °C + Platinum SuperFi II / KOD Hot Start, no KLD/PNK) and `universalProfile` (all 18 routes). -/
+structure LabProfile where
+  name : String
+  hasT4Ligase : Bool
+  hasDpnI : Bool
+  hasKldOrPnk : Bool
+  hasTypeIIS : Bool
+  hasUserEnzyme : Bool
+  hasGateway : Bool
+  overlapKit : Option OverlapAssemblyKit
+  polymerases : List PolymerasePreset
+  deriving DecidableEq, Repr
+
+/-- User's lab profile (`My Lab`):
+    NEB T4 Ligase + NEB DpnI + ELPIS Overlap Cloner (37 °C, ≥ 15 bp, ≤ 6 frags) +
+    Platinum SuperFi II & KOD Hot Start (both blunt proofreading; no KLD/PNK, no USER/Taq). -/
+def myLabProfile : LabProfile :=
+  { name := "MyLab_NEB_ELPIS"
+    hasT4Ligase := true
+    hasDpnI := true
+    hasKldOrPnk := false
+    hasTypeIIS := false
+    hasUserEnzyme := false
+    hasGateway := false
+    overlapKit := some OverlapAssemblyKit.ElpisOverlapCloner37C
+    polymerases := [PolymerasePreset.PlatinumSuperFiII, PolymerasePreset.KodHotStart] }
+
+/-- Universal profile: all cloning kits and polymerases enabled for unrestricted optimal search. -/
+def universalProfile : LabProfile :=
+  { name := "Universal"
+    hasT4Ligase := true
+    hasDpnI := true
+    hasKldOrPnk := true
+    hasTypeIIS := true
+    hasUserEnzyme := true
+    hasGateway := true
+    overlapKit := some OverlapAssemblyKit.GibsonHiFi50C
+    polymerases := [PolymerasePreset.PlatinumSuperFiII, PolymerasePreset.KodHotStart,
+                    PolymerasePreset.StandardTaq, PolymerasePreset.UracilTolerantQ5U] }
+
+/-- True iff `profile` has at least one polymerase whose class satisfies `pred`. -/
+def LabProfile.hasPolymeraseClass (p : LabProfile) (cls : PolymeraseClass) : Bool :=
+  p.polymerases.any (fun poly => polymerasePresetClass poly == cls)
+
+/-- Formal route feasibility predicate: a route is executable in `p` ONLY when every required
+    reagent/kit AND a compatible polymerase class are present in `p`. -/
+def routeAllowedInLab (p : LabProfile) : CloningRoute → Bool
+  | CloningRoute.T4RestrictionLigation => p.hasT4Ligase
+  | CloningRoute.PointSdmLiuNaismith =>
+      p.hasDpnI && p.hasPolymeraseClass PolymeraseClass.StandardProofreading
+  | CloningRoute.SplitInsertSdmDirect =>
+      p.hasDpnI && p.hasPolymeraseClass PolymeraseClass.StandardProofreading
+  | CloningRoute.SplitInsertOverlapCloner =>
+      p.hasDpnI && p.overlapKit.isSome && p.hasPolymeraseClass PolymeraseClass.StandardProofreading
+  | CloningRoute.MultiFragOverlapCloner =>
+      p.overlapKit.isSome && p.hasPolymeraseClass PolymeraseClass.StandardProofreading
+  | CloningRoute.BackToBackKld =>
+      p.hasKldOrPnk && p.hasT4Ligase && p.hasDpnI &&
+      p.hasPolymeraseClass PolymeraseClass.StandardProofreading
+  | CloningRoute.GoldenGateTypeIIS => p.hasTypeIIS && p.hasT4Ligase
+  | CloningRoute.UserCloning =>
+      p.hasUserEnzyme && p.hasPolymeraseClass PolymeraseClass.UracilTolerantProofreading
+  | CloningRoute.GatewayRecombination => p.hasGateway
+  | CloningRoute.TaCloning => p.hasT4Ligase && p.hasPolymeraseClass PolymeraseClass.Taq
+
+/-- **Lab Inventory Isolation Theorem**:
+    Under `myLabProfile` (NEB T4 + NEB DpnI + ELPIS Overlap Cloner + SuperFi II / KOD Hot Start):
+    * T4, Point SDM, Split-Insert Direct SDM, Split-Insert Overlap Cloner, and Multi-Fragment
+      Overlap Cloner are ALL allowed.
+    * Back-to-Back KLD, USER (stalls on SuperFi II/KOD!), TA cloning (blunt polymerases!), and
+      Gateway are strictly excluded — while ALL of them are allowed under `universalProfile`. -/
+theorem myLab_vs_universal_routing_verified :
+    routeAllowedInLab myLabProfile CloningRoute.T4RestrictionLigation = true ∧
+    routeAllowedInLab myLabProfile CloningRoute.PointSdmLiuNaismith = true ∧
+    routeAllowedInLab myLabProfile CloningRoute.SplitInsertSdmDirect = true ∧
+    routeAllowedInLab myLabProfile CloningRoute.SplitInsertOverlapCloner = true ∧
+    routeAllowedInLab myLabProfile CloningRoute.MultiFragOverlapCloner = true ∧
+    routeAllowedInLab myLabProfile CloningRoute.BackToBackKld = false ∧
+    routeAllowedInLab myLabProfile CloningRoute.UserCloning = false ∧
+    routeAllowedInLab myLabProfile CloningRoute.TaCloning = false ∧
+    routeAllowedInLab universalProfile CloningRoute.BackToBackKld = true ∧
+    routeAllowedInLab universalProfile CloningRoute.UserCloning = true ∧
+    routeAllowedInLab universalProfile CloningRoute.TaCloning = true := by
+  decide
+
 end CloningSpec

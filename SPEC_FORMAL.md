@@ -216,3 +216,21 @@
      $$\implies \big(\text{ReachableProducts}(V, T, P) = \{\text{Target}\}\big) \land \text{NoSynonymousDrift} \land \text{ProtectedIntact} \land \text{ORFValid}$$
    - **본질적 다중 산물 방식**(Blunt / 단일효소 / 비방향성 TA): `ReachableProducts = {Target, InvertedTarget, ...}` 집합 전체의 정확성과 `DiagnosticDistinguishable`을 증명.
    - **다중 라운드 귀납 정리**: 각 라운드 $1 \dots r$이 Master Theorem과 계보 연결을 만족하면 최종 산물 무결성이 귀납적으로 성립.
+
+---
+
+## 8. 실전 검증 보강 공리 (Split-Insert SDM · 37°C Overlap Cloner · 랩 프로파일)
+
+실제 7,235 bp 플라스미드 `EL → (GGGGS)x3` (45 bp 치환·삽입) 실험의 저농도 PCR 및 1/2 실패 사례 역분석을 통해 도출되어 Lean 4 모듈([`PcrAndSdm.lean`](lean/CloningSpec/PcrAndSdm.lean), [`HomologyAssembly.lean`](lean/CloningSpec/HomologyAssembly.lean), [`MasterGate.lean`](lean/CloningSpec/MasterGate.lean), [`RealWorld45bpSdmExample.lean`](lean/CloningSpec/RealWorld45bpSdmExample.lean))에 정식 편입된 4개 보강 공리입니다.
+
+1. **Split-Insert Partial-Overlap SDM 정식 분기 (`SdmMode.SplitInsertOverlap`)**:
+   - 점돌연변이형(`editSpan + 2 ≤ ov`)과 별도로, 장쇄 삽입($\sim 13\text{--}50\text{ bp}$)을 Fwd/Rev 5'-tail에 나누어 싣고 내부 $ov \ge 15\text{ bp}$ overlap을 공유하는 분할 삽입형 SDM을 정식 경로로 지원(`splitInsert_amplicon_circularizes_to_target` 증명 완료).
+2. **Liu–Naismith 프라이머 격리 방지 부등식 & 3단계 등급 (`evaluatePartialOverlapSdm`)**:
+   - **Blocked**: $ov < 15\text{ bp}$, 합성 상한 초과, 또는 열역학 역전($T_m(\text{3' core}) \le T_m(\text{5' overlap})$).
+   - **PassWithCaution**: $T_m(\text{3' core}) - T_m(\text{5' overlap}) < 5.0^\circ\text{C}$ (프라이머 격리·저농도 PCR 위험), 의도치 않은 내부 반복 슬리피지 $\Delta G_{37} < -9.0\text{ kcal/mol}$, 또는 플라스미드 비타깃 반복 영역과 $\ge 11\text{ bp}$ 연속 일치.
+   - **CertifiedPass**: 위 3개 위험 조건을 모두 통과한 고수율·무슬리피지 설계.
+3. **조립 키트 반응 온도 기반 2차 구조·슬리피지 게이트 (`OverlapAssemblyKit`)**:
+   - **ELPIS Overlap Cloner (37°C, $\ge 15\text{ bp}$, $\le 6$조각)** vs **In-Fusion / Gibson HiFi (50°C)**: 노출된 단일가닥 말단의 최악 슬리피지/헤어핀 $T_m$은 반드시 $T_{\text{rxn}} - 5.0^\circ\text{C}$ 이하(37°C 키트는 $\le 32.0^\circ\text{C}$, 50°C 키트는 $\le 45.0^\circ\text{C}$)여야 함(`elpis_37c_catches_slippage_missed_at_50c` 증명 완료).
+4. **단일 코어 + `LabProfile` 인벤토리 라우팅 (`myLabProfile` vs `universalProfile`)**:
+   - **`myLabProfile` (우리 랩 프리셋)**: NEB T4 DNA Ligase + NEB DpnI + ELPIS Overlap Cloner (37°C) + Platinum SuperFi II (60°C universal annealing, blunt proofreading, dU stall) & KOD Hot Start (blunt proofreading, dU stall). 미보유 시약/비호환 경로(KLD/PNK, USER, TA, Gateway)는 전략 라우터에서 자동 제외.
+   - **`universalProfile`**: 18종 전체 클로닝 경로 및 전 중합효소 계열 활성화.

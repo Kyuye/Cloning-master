@@ -13,3 +13,4 @@ import CloningSpec.T4WorkedExample
 import CloningSpec.SdmAndInversePcrExample
 import CloningSpec.InFusionGibsonGoldenGateExample
 import CloningSpec.AllOtherMethodsExample
+import CloningSpec.RealWorld45bpSdmExample

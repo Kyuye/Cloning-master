@@ -267,4 +267,178 @@ theorem example_sdm_roundtrip_and_corruption :
     collapseTerminalRepeat corrupted 4 = none := by
   decide
 
+-- ---------------------------------------------------------------------------
+-- Split-Insert Partial-Overlap SDM & Liu–Naismith Thermal-Margin Gate
+-- ---------------------------------------------------------------------------
+
+/-- Distinguishes classic point-mutation SDM (edit strictly inside overlap) from
+    split-insert partial-overlap SDM (long insertion split across Fwd/Rev 5' tails sharing an
+    interior `ov`-bp overlap). -/
+inductive SdmMode where
+  | PointInOverlap (editSpan ov : Nat)
+  | SplitInsertOverlap (insertLen splitStart ov : Nat)
+  deriving DecidableEq, Repr
+
+/-- Structural validity of either SDM mode:
+    * `PointInOverlap`: `editSpan + 2 ≤ ov` (≥1 shared flanking base on each side).
+    * `SplitInsertOverlap`: `ov ≥ 15` and the `ov`-bp overlap window lies strictly inside `[0, insertLen]`. -/
+def sdmModeValid : SdmMode → Bool
+  | SdmMode.PointInOverlap editSpan ov => sdmSpanFitsOverlap editSpan ov
+  | SdmMode.SplitInsertOverlap insertLen splitStart ov =>
+      decide (15 ≤ ov ∧ splitStart + ov ≤ insertLen)
+
+/-- Linear PCR amplicon produced by Split-Insert Partial-Overlap Inverse PCR:
+    * Fwd 5' tail = `insert.drop a`
+    * Rev 5' tail = `revcomp (insert.take (a + ov))`
+    * Amplicon    = `fwdTail ++ backbone ++ insert.take (a + ov)` -/
+def splitInsertAmplicon (backbone insert : Strand) (a ov : Nat) : Strand :=
+  let fwdTail := insert.drop a
+  let revTail := Strand.revcomp (insert.take (a + ov))
+  fwdTail ++ backbone ++ Strand.revcomp revTail
+
+/-- **Split-Insert Partial-Overlap SDM Master Round-Trip Theorem**:
+    For ANY circular `backbone`, ANY `insert`, and ANY overlap window `[a, a + ov) ⊆ [0, insert.length]`
+    with `ov > 0`, the split-insert amplicon carries the exact `ov`-bp terminal direct repeat
+    `insert[a .. a + ov)` at both ends, and `collapseTerminalRepeat` ALWAYS yields a circle
+    rotationally equivalent (`RotEquiv`) to `insert ++ backbone`! -/
+theorem splitInsert_amplicon_circularizes_to_target
+    (backbone insert : Strand) (a ov : Nat)
+    (hovPos : 0 < ov) (hbound : a + ov ≤ insert.length) :
+    let target := insert ++ backbone
+    let amp := splitInsertAmplicon backbone insert a ov
+    let ovSeq := (insert.drop a).take ov
+    amp.length = target.length + ov ∧
+    amp.take ov = ovSeq ∧
+    amp.drop target.length = ovSeq ∧
+    ∃ built : Strand,
+      collapseTerminalRepeat amp ov = some built ∧
+      RotEquiv target built := by
+  intro target amp ovSeq
+  have haLe : a ≤ insert.length := by omega
+  have hrev : Strand.revcomp (Strand.revcomp (insert.take (a + ov))) = insert.take (a + ov) :=
+    Strand.revcomp_involutive _
+  have hampEq : amp = insert.drop a ++ backbone ++ insert.take (a + ov) := by
+    simp [amp, splitInsertAmplicon, hrev]
+  have htakeSplit : insert.take (a + ov) = insert.take a ++ (insert.drop a).take ov := by
+    rw [List.take_add]
+  have htargetLen : target.length = insert.length + backbone.length := by
+    simp [target]
+  have hrot : Strand.rotate target a = insert.drop a ++ backbone ++ insert.take a := by
+    unfold Strand.rotate
+    have hne : target.length ≠ 0 := by omega
+    have haLt : a < target.length := by omega
+    have hmod : a % target.length = a := Nat.mod_eq_of_lt haLt
+    rw [if_neg hne, hmod]
+    simp only [target, List.drop_append_of_le_length haLe, List.take_append_of_le_length haLe,
+      List.append_assoc]
+  have hampRot : amp = Strand.rotate target a ++ ovSeq := by
+    rw [hampEq, htakeSplit, hrot]
+    simp [ovSeq, List.append_assoc]
+  have hrotLen : (Strand.rotate target a).length = target.length := Strand.rotate_length target a
+  have hovLen : ovSeq.length = ov := by
+    simp [ovSeq, List.length_take, List.length_drop]; omega
+  have hrotTakeOv : (Strand.rotate target a).take ov = ovSeq := by
+    rw [hrot]
+    have hdropLen : ov ≤ (insert.drop a).length := by
+      simp [List.length_drop]; omega
+    simp only [List.append_assoc]
+    rw [List.take_append_of_le_length hdropLen]
+  have hampLen : amp.length = target.length + ov := by
+    rw [hampRot, List.length_append, hrotLen, hovLen]
+  have hovLeRot : ov ≤ (Strand.rotate target a).length := by omega
+  have hleft : amp.take ov = ovSeq := by
+    rw [hampRot, List.take_append_of_le_length hovLeRot, hrotTakeOv]
+  have hright : amp.drop target.length = ovSeq := by
+    rw [hampRot, ← hrotLen, List.drop_append_of_le_length (Nat.le_refl _)]
+    simp
+  refine ⟨hampLen, hleft, hright, Strand.rotate target a, ?_, ⟨a, rfl⟩⟩
+  unfold collapseTerminalRepeat
+  have hovNe : (ov == 0) = false := by simp [Nat.ne_of_gt hovPos]
+  have hgt : ¬ amp.length ≤ ov := by omega
+  have hsub : amp.length - ov = target.length := by omega
+  have htakeN : amp.take target.length = Strand.rotate target a := by
+    rw [hampRot, ← hrotLen, List.take_append_of_le_length (Nat.le_refl _),
+      List.take_of_length_le (Nat.le_refl _)]
+  simp only [hovNe, Bool.false_or, decide_eq_true_eq, hgt, ↓reduceIte, hsub, hleft, hright,
+    beq_self_eq_true, htakeN]
+
+/-- Three-tier certification outcome for partial-overlap SDM / split-insert primers:
+    * `CertifiedPass`: High-yield, slippage-free, repeat-free design.
+    * `PassWithCaution`: Physically viable marginal zone (e.g. narrow `Core Tm − Overlap Tm`
+      margin causing low PCR yield, or internal repeat slippage risk).
+    * `Blocked`: Structurally invalid or thermally inverted (`Tm(overlap) ≥ Tm(core)`). -/
+inductive SdmDesignTier where
+  | CertifiedPass
+  | PassWithCaution (reason : String)
+  | Blocked (reason : String)
+  deriving DecidableEq, Repr
+
+/-- Fixed-point QC metrics for a Partial-Overlap SDM / Split-Insert primer pair:
+    * Temperatures in `0.1 °C` (e.g. `590` = `59.0 °C`, `50` = `5.0 °C`).
+    * Free energies in `0.1 kcal/mol` (e.g. `-121` = `-12.1 kcal/mol`, `-90` = `-9.0 kcal/mol`). -/
+structure PartialOverlapQc where
+  overlapBp : Nat
+  fwdLen : Nat
+  revLen : Nat
+  maxOligoBp : Nat
+  minCoreTm10 : Int
+  overlapTm10 : Int
+  worstUnintendedHetDg10 : Int
+  maxOffSiteRepeatBp : Nat
+  deriving DecidableEq, Repr
+
+/-- **Liu–Naismith Primer Sequestration, Slippage & Off-Site Repeat Gate**:
+    * Blocks overlap `< 15 bp`, oligo length `> maxOligoBp`, or thermal inversion (`core Tm ≤ overlap Tm`).
+    * Flags `PassWithCaution` when `minCoreTm − overlapTm < 5.0 °C` (primer sequestration / low PCR yield),
+      unintended heterodimer slippage `< -9.0 kcal/mol`, or non-target plasmid repeat match `≥ 11 bp`. -/
+def evaluatePartialOverlapSdm (qc : PartialOverlapQc) : SdmDesignTier :=
+  if qc.overlapBp < 15 then
+    SdmDesignTier.Blocked "OVERLAP_TOO_SHORT"
+  else if qc.fwdLen > qc.maxOligoBp || qc.revLen > qc.maxOligoBp then
+    SdmDesignTier.Blocked "OLIGO_EXCEEDS_SYNTHESIS_LIMIT"
+  else if qc.minCoreTm10 ≤ qc.overlapTm10 then
+    SdmDesignTier.Blocked "OVERLAP_TM_EXCEEDS_CORE_TM_SEQUESTRATION"
+  else if qc.minCoreTm10 - qc.overlapTm10 < 50 then
+    SdmDesignTier.PassWithCaution "LOW_TM_MARGIN_PRIMER_SEQUESTRATION_RISK"
+  else if qc.worstUnintendedHetDg10 < -90 then
+    SdmDesignTier.PassWithCaution "INTERNAL_REPEAT_SLIPPAGE_RISK"
+  else if qc.maxOffSiteRepeatBp ≥ 11 then
+    SdmDesignTier.PassWithCaution "OFFSITE_PLASMID_REPEAT_COLLISION"
+  else
+    SdmDesignTier.CertifiedPass
+
+/-- Thermal inversion (`Tm(core) ≤ Tm(overlap)`) is strictly blocked. -/
+theorem sdm_thermal_inversion_blocked (qc : PartialOverlapQc)
+    (hov : 15 ≤ qc.overlapBp)
+    (hf : qc.fwdLen ≤ qc.maxOligoBp) (hr : qc.revLen ≤ qc.maxOligoBp)
+    (hinv : qc.minCoreTm10 ≤ qc.overlapTm10) :
+    evaluatePartialOverlapSdm qc = SdmDesignTier.Blocked "OVERLAP_TM_EXCEEDS_CORE_TM_SEQUESTRATION" := by
+  unfold evaluatePartialOverlapSdm
+  have h1 : ¬ qc.overlapBp < 15 := by omega
+  have h2 : ¬ (qc.fwdLen > qc.maxOligoBp || qc.revLen > qc.maxOligoBp) = true := by
+    simp; omega
+  simp [h1, h2, hinv]
+
+/-- Narrow Liu–Naismith margin (`Tm(core) − Tm(overlap) < 5.0 °C`) can NEVER receive `CertifiedPass`. -/
+theorem sdm_narrow_margin_never_certified (qc : PartialOverlapQc)
+    (hm : qc.minCoreTm10 - qc.overlapTm10 < 50) :
+    evaluatePartialOverlapSdm qc ≠ SdmDesignTier.CertifiedPass := by
+  unfold evaluatePartialOverlapSdm
+  repeat (first | split | simp | omega)
+
+/-- Unintended repeat slippage (`ΔG37 < -9.0 kcal/mol`) can NEVER receive `CertifiedPass`. -/
+theorem sdm_slippage_never_certified (qc : PartialOverlapQc)
+    (hs : qc.worstUnintendedHetDg10 < -90) :
+    evaluatePartialOverlapSdm qc ≠ SdmDesignTier.CertifiedPass := by
+  unfold evaluatePartialOverlapSdm
+  repeat (first | split | simp | omega)
+
+/-- Off-site plasmid repeat collision (`≥ 11 bp` exact match, e.g. existing GS-linker)
+    can NEVER receive `CertifiedPass`. -/
+theorem sdm_offsite_repeat_never_certified (qc : PartialOverlapQc)
+    (hr : qc.maxOffSiteRepeatBp ≥ 11) :
+    evaluatePartialOverlapSdm qc ≠ SdmDesignTier.CertifiedPass := by
+  unfold evaluatePartialOverlapSdm
+  repeat (first | split | simp | omega)
+
 end CloningSpec

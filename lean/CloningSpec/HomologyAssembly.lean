@@ -377,4 +377,48 @@ theorem example_three_part_golden_gate_unique_and_domesticated :
     UniqueRingGraph 3 parts ∧ countCircularSites finalPlasmid Enzyme.bsaI = 0 := by
   refine ⟨⟨by omega, by decide, by decide, by decide⟩, by decide⟩
 
+-- ---------------------------------------------------------------------------
+-- Part 3: Temperature-Aware Overlap Assembly Kit Gate (37°C vs 50°C)
+-- ---------------------------------------------------------------------------
+
+/-- Seamless homology-based assembly kit specification.
+    * `ElpisOverlapCloner37C`: ELPIS-BIOTECH Overlap Cloner (37 °C reaction, ≥ 15 bp overlap, ≤ 6 fragments).
+    * `InFusion50C`: Takara In-Fusion (50 °C reaction, ≥ 15 bp overlap, ≤ 6 fragments).
+    * `GibsonHiFi50C`: NEBuilder HiFi / Gibson Assembly (50 °C reaction, ≥ 15 bp overlap, ≤ 6 fragments). -/
+inductive OverlapAssemblyKit where
+  | ElpisOverlapCloner37C
+  | InFusion50C
+  | GibsonHiFi50C
+  deriving DecidableEq, Repr
+
+/-- Reaction incubation temperature in `0.1 °C` (370 = 37.0 °C, 500 = 50.0 °C). -/
+def kitReactionTemp10 : OverlapAssemblyKit → Int
+  | OverlapAssemblyKit.ElpisOverlapCloner37C => 370
+  | OverlapAssemblyKit.InFusion50C => 500
+  | OverlapAssemblyKit.GibsonHiFi50C => 500
+
+/-- Maximum safe slippage/hairpin Tm in `0.1 °C` allowed at an exposed single-stranded end:
+    must remain at least `5.0 °C` below the kit's reaction temperature (`32.0 °C` for 37 °C kits,
+    `45.0 °C` for 50 °C kits) so unintended secondary structures / repeat slippages stay melted. -/
+def kitMaxSafeSlippageTm10 (kit : OverlapAssemblyKit) : Int :=
+  kitReactionTemp10 kit - 50
+
+/-- Overlap assembly kit parameter gate (fragment count, overlap length, and temperature-aware
+    exposed-end slippage/hairpin safety). -/
+def overlapKitSafe (kit : OverlapAssemblyKit) (fragmentCount overlapBp : Nat)
+    (worstSlippageOrHairpinTm10 : Int) : Bool :=
+  decide (1 ≤ fragmentCount ∧ fragmentCount ≤ 6 ∧
+          15 ≤ overlapBp ∧
+          worstSlippageOrHairpinTm10 ≤ kitMaxSafeSlippageTm10 kit)
+
+/-- **37 °C vs 50 °C Differential Slippage Theorem**:
+    A 39.1 °C repeat slippage (`391`, such as `GGTGGCGGA` 9-bp repeat in `(GGGGS)x3`) is melted at
+    50 °C (passes `GibsonHiFi50C` / `InFusion50C`) yet remains annealed and **fails** at 37 °C
+    (`ElpisOverlapCloner37C`), proving why kit incubation temperature MUST enter the formal gate! -/
+theorem elpis_37c_catches_slippage_missed_at_50c :
+    overlapKitSafe OverlapAssemblyKit.GibsonHiFi50C 1 15 391 = true ∧
+    overlapKitSafe OverlapAssemblyKit.ElpisOverlapCloner37C 1 15 391 = false ∧
+    overlapKitSafe OverlapAssemblyKit.ElpisOverlapCloner37C 1 15 134 = true := by
+  decide
+
 end CloningSpec
