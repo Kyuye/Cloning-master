@@ -1,2 +1,3 @@
 .DS_Store
 lean/.lake/
+cloning-engine/target/

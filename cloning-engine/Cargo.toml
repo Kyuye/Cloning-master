@@ -1,0 +1,18 @@
+[package]
+name = "cloning-engine"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+description = "Formally verified molecular cloning simulator and primer design engine (Lean 4 parity)"
+
+[dependencies]
+# Zero external dependencies: pure Rust, deterministic, offline & WASM ready.
+
+[lib]
+name = "cloning_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cloning-cli"
+path = "src/main.rs"
