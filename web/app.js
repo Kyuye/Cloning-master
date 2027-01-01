@@ -451,28 +451,235 @@ function renderAaStrip() {
 // =========================================================================
 // Auto-Recommender & Primer Designer (Rust API + Client Fallback)
 // =========================================================================
+function findFlankingUniqueEnzymes() {
+  const uniques = state.enzymeHits.filter(e => e.count === 1 && e.overhang !== 'Type IIS');
+  let left = null, right = null;
+  for (const e of uniques) {
+    const p = e.positions[0];
+    if (p <= state.delStart) {
+      const d = state.delStart - p;
+      if (d <= 1500 && (!left || d < left.d)) left = { name: e.name, pos: p, d };
+    } else if (p >= state.delEnd) {
+      const d = p - state.delEnd;
+      if (d <= 1500 && (!right || d < right.d)) right = { name: e.name, pos: p, d };
+    }
+  }
+  return (left && right && left.name !== right.name) ? { left, right } : null;
+}
+
 function buildRecommendations(delLen, insLen) {
   const isUni = state.profile === 'universal';
+  const flank = findFlankingUniqueEnzymes();
   const recs = [];
   if (state.action === 't4') {
-    recs.push({ rank: 1, top: true, title: 'NEB T4 Restriction-Ligation (방향성 서브클로닝)', desc: '양측 고유 제한효소 자리와 NEB 5\' 보호 염기(6~8 bp)를 자동 부착하고 내부 절단 자리 유무(Domestication)를 검증합니다.' });
+    recs.push({
+      rank: 1, top: true, methodKey: 't4',
+      title: 'NEB T4 Restriction-Ligation (Tier-1 최우선)',
+      desc: '양측 고유 제한효소 자리와 NEB 5\' 보호 염기(6~8 bp)를 자동 부착하고 내부 절단 자리 유무(Domestication)를 검증합니다.'
+    });
     return recs;
   }
   if (delLen > 0 && insLen === 0) {
-    recs.push({ rank: 1, top: true, title: 'Deletion SDM (Liu–Naismith 15 bp Overlap + NEB DpnI)', desc: `${delLen} bp 결실은 양측 경계 15 bp overlap 단일 Inverse PCR 후 DpnI 처리만으로 원형화가 완료됩니다.` });
-    recs.push({ rank: 2, top: false, title: 'Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: '결실 PCR 후 ELPIS Overlap Cloner로 원형화 효율을 추가로 보강하는 대안입니다.' });
+    recs.push({ rank: 1, top: true, methodKey: 'sdm', title: 'Deletion SDM (Liu–Naismith 15 bp Overlap + NEB DpnI)', desc: `${delLen} bp 결실은 양측 경계 15 bp overlap 단일 Inverse PCR 후 DpnI 처리만으로 원형화가 완료됩니다.` });
+    recs.push({ rank: 2, top: false, methodKey: 'overlap', title: 'Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: '결실 PCR 후 ELPIS Overlap Cloner로 원형화 효율을 추가로 보강하는 대안입니다.' });
   } else if (insLen <= 12) {
-    recs.push({ rank: 1, top: true, title: 'Point-In-Overlap Liu–Naismith SDM + NEB DpnI', desc: `${insLen} bp 이하 변이·삽입은 15~18 bp overlap 내부에 안전하게 수용되며 추가 조립 효소 없이 1-step PCR + DpnI로 완료됩니다.` });
-    if (isUni) recs.push({ rank: 2, top: false, title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: 0-overlap 무중첩 원형화.' });
+    recs.push({ rank: 1, top: true, methodKey: 'sdm', title: 'Point-In-Overlap Liu–Naismith SDM + NEB DpnI', desc: `${insLen} bp 이하 변이·삽입은 15~18 bp overlap 내부에 안전하게 수용되며 1-step PCR + DpnI로 완료됩니다.` });
+    if (isUni) recs.push({ rank: 2, top: false, methodKey: 'kld', title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: 0-overlap 무중첩 원형화.' });
   } else if (insLen <= 60) {
-    recs.push({ rank: 1, top: true, title: 'Split-Insert Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: `${insLen} bp 삽입·치환은 15 bp 점돌연변이 SDM을 초과합니다. Core−Overlap ≥ +5°C 마진과 37°C 슬리피지 게이트를 통과한 프라이머 + ELPIS Overlap Cloner 조합이 ${isUni ? '가장 안정적' : '우리 랩(KLD 미보유) 기준 최적'}입니다.` });
-    recs.push({ rank: 2, top: false, title: 'Split-Insert Direct SDM (DpnI only)', desc: '조립 효소 없이 고마진(+8°C) 프라이머로 DpnI 직후 형질전환하는 경량 대안입니다.' });
-    if (isUni) recs.push({ rank: 3, top: false, title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: overlap이 없어 반복 서열 슬리피지가 원천 0%입니다.' });
+    recs.push({ rank: 1, top: true, methodKey: 'overlap', title: 'Split-Insert Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: `${insLen} bp 삽입·치환은 Core−Overlap ≥ +5°C 마진과 37°C 슬리피지 게이트를 통과한 프라이머 + ELPIS Overlap Cloner 조합이 ${isUni ? '가장 안정적' : '우리 랩(KLD 미보유) 기준 최적'}입니다.` });
+    if (flank) {
+      recs.push({
+        rank: 2, top: false, methodKey: 't4', enzymes: [flank.left.name, flank.right.name],
+        title: `NEB T4 Restriction-Ligation (${flank.left.name} / ${flank.right.name} — Tier-1 동급)`,
+        desc: `편집 양측에 고유 제한효소 자리(${flank.left.name} @ ${flank.left.pos + 1} bp, ${flank.right.name} @ ${flank.right.pos + 1} bp)가 있어 가장 신뢰도 높은 NEB T4 이중 절단·접합 경로도 동급으로 사용 가능합니다.`
+      });
+    }
+    recs.push({ rank: recs.length + 1, top: false, methodKey: 'sdm', title: 'Split-Insert Direct SDM (DpnI only)', desc: '조립 효소 없이 고마진(+8°C) 프라이머로 DpnI 직후 형질전환하는 경량 대안입니다.' });
+    if (isUni) recs.push({ rank: recs.length + 1, top: false, methodKey: 'kld', title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: overlap이 없어 반복 서열 슬리피지가 원천 0%입니다.' });
   } else {
-    recs.push({ rank: 1, top: true, title: '2-Fragment Seamless Assembly (ELPIS Overlap Cloner 37°C)', desc: `${insLen} bp 장쇄 삽입은 60 nt 올리고 한계를 초과하므로 벡터 선형화 + 인서트 PCR(양말단 15–20 bp overlap) 2-조각 조립이 최적입니다.` });
-    recs.push({ rank: 2, top: false, title: 'NEB T4 Restriction-Ligation', desc: '양측에 고유 제한효소 자리가 존재할 경우 방향성 T4 서브클로닝을 선택할 수 있습니다.' });
+    // Long insert / gene swap (>60 bp): T4 is Tier-1 #1 whenever flanking unique sites exist!
+    if (flank) {
+      recs.push({
+        rank: 1, top: true, methodKey: 't4', enzymes: [flank.left.name, flank.right.name],
+        title: `NEB T4 Restriction-Ligation (${flank.left.name} / ${flank.right.name} — Tier-1 최우선)`,
+        desc: `편집 양측에 고유 제한효소 자리(${flank.left.name} / ${flank.right.name})가 존재하므로 가장 검증되고 실패율이 낮은 NEB T4 방향성 클로닝이 1순위입니다.`
+      });
+    }
+    recs.push({ rank: recs.length + 1, top: !flank, methodKey: 'overlap', title: '2-Fragment Seamless Assembly (ELPIS Overlap Cloner 37°C)', desc: `${insLen} bp 장쇄 삽입·교체를 제한효소 자리 제약 없이 벡터 선형화 + 인서트 PCR(양말단 15–20 bp overlap) 2-조각 조립으로 수행합니다.` });
   }
   return recs;
+}
+
+function fmtSec(sec) {
+  if (sec < 60) return `${sec} s`;
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return s === 0 ? `${m} min` : `${m} min ${String(s).padStart(2, '0')} s`;
+}
+
+function renderProtocolSheet(cand) {
+  const container = document.getElementById('protocol-sheet');
+  if (!cand || !cand.fwdFull) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const route = cand.route;
+  const isKod = state.polymerase === 'kod';
+  const ampLen = cand.ampliconLen || state.plasmid.length;
+  const kb = Math.max(0.5, ampLen / 1000);
+  const minTm = Math.min(cand.fwdCoreTm, cand.revCoreTm);
+
+  // 1. Backbone preparation
+  let backboneText = '';
+  if (route === 'T4RestrictionLigation') {
+    const lE = document.getElementById('t4-left-enz').value;
+    const rE = document.getElementById('t4-right-enz').value;
+    backboneText = `<strong>이중 제한효소 선형화 백본 (Double-Digested Vector):</strong> 원본 플라스미드(<code>${state.name}</code>) <strong>1 µg</strong>에 NEB <strong>${lE}</strong> (1 µL) + <strong>${rE}</strong> (1 µL) + 10X NEB rCutSmart Buffer (5 µL) + 증류수 (총 50 µL)를 넣고 <strong>37°C 1시간</strong> 절단 후 <strong>젤 추출(Gel Extraction)</strong>로 백본 밴드만 회수합니다. (비상보적 말단이므로 탈인산화 불필요)`;
+  } else {
+    backboneText = `<strong>원형 플라스미드 주형 (Dam+ Circular Template):</strong> <code>${state.name}</code> (${state.plasmid.length.toLocaleString()} bp, Dam+ 균주 DH5α 유래, <code>GATC</code> ${cand.dpniSites}개 확인) <strong>1–10 ng</strong>을 그대로 Inverse PCR 주형으로 사용합니다. (별도 벡터 제한효소 절단 불필요)`;
+  }
+
+  // 2. 50 uL PCR Master Mix
+  const mmRows = isKod ? [
+    ['10X Buffer for KOD Hot Start', '5.0 µL', '1X'],
+    ['25 mM MgSO4', '3.0 µL', '1.5 mM'],
+    ['2 mM dNTPs (each)', '5.0 µL', '0.2 mM each'],
+    ['10 µM Forward Primer', '1.5 µL', '0.3 µM'],
+    ['10 µM Reverse Primer', '1.5 µL', '0.3 µM'],
+    ['Template DNA (1–10 ng)', '1.0 µL', '0.02–0.2 ng/µL'],
+    ['KOD Hot Start Polymerase (1 U/µL)', '1.0 µL', '1.0 U'],
+    ['Nuclease-free Water', '32.0 µL', 'to 50.0 µL']
+  ] : [
+    ['2X Platinum SuperFi II Master Mix', '25.0 µL', '1X (1.75 mM Mg2+)'],
+    ['10 µM Forward Primer', '2.5 µL', '0.5 µM'],
+    ['10 µM Reverse Primer', '2.5 µL', '0.5 µM'],
+    ['Template DNA (1–10 ng)', '1.0 µL', '0.02–0.2 ng/µL'],
+    ['Nuclease-free Water', '19.0 µL', 'to 50.0 µL']
+  ];
+
+  // 3. PCR Thermocycling
+  const extRate = isKod ? 25 : (ampLen >= 5000 ? 25 : 20);
+  const extTime = fmtSec(Math.ceil(kb * extRate));
+  const taKod = Math.min(68, Math.max(55, minTm - 3)).toFixed(1);
+  const cycleRows = isKod ? [
+    ['Polymerase Activation', '95°C', '2 min', '1'],
+    ['Denaturation', '95°C', '20 s', '25–30'],
+    ['Annealing (Core Tm − 3°C)', `${taKod}°C`, '10 s', '25–30'],
+    [`Extension (${extRate} s/kb · ${ampLen.toLocaleString()} bp)`, '70°C', extTime, '25–30'],
+    ['Final Extension', '70°C', '3 min', '1']
+  ] : [
+    ['Initial Denaturation', '98°C', '30 s', '1'],
+    ['Denaturation', '98°C', '10 s', '25–30'],
+    ['Annealing (SuperFi II Universal)', route.includes('SplitInsert') ? '60°C (고마진 시 62°C)' : '60°C', '10 s', '25–30'],
+    [`Extension (${extRate} s/kb · ${ampLen.toLocaleString()} bp)`, '72°C', extTime, '25–30'],
+    ['Final Extension', '72°C', '5 min', '1']
+  ];
+
+  // 4. Assembly & Transformation Steps
+  let asmSteps = [];
+  if (route === 'T4RestrictionLigation') {
+    const lE = document.getElementById('t4-left-enz').value;
+    const rE = document.getElementById('t4-right-enz').value;
+    asmSteps = [
+      `<strong>PCR 정제 &amp; 인서트 이중 절단:</strong> PCR 산물을 컬럼 정제한 뒤, 백본과 동일한 NEB <strong>${lE} + ${rE}</strong> (1X rCutSmart, 37°C 1시간)로 절단하고 재정제합니다.`,
+      `<strong>NEB T4 DNA Ligase 접합 (총 20 µL):</strong> 선형화 백본 50 ng + 절단 인서트 (몰비 <strong>1:3</strong>) + 10X T4 DNA Ligase Buffer 2 µL + NEB T4 DNA Ligase 1 µL → <strong>16°C 밤샘</strong> (또는 실온 10–30분) 후 65°C 10분 불활성화.`,
+      `<strong>형질전환:</strong> Ligation 반응액 2–5 µL를 DH5α competent cell 50 µL에 heat shock (42°C 30–45 s) → SOC 37°C 1시간 배양 → 항생제 플레이트 도말.`
+    ];
+  } else if (route === 'SplitInsertOverlapCloner') {
+    asmSteps = [
+      `<strong>NEB DpnI 원본 주형 제거:</strong> PCR 산물 50 µL에 NEB DpnI 1 µL (20 U) 첨가 → <strong>37°C 1시간</strong> 반응 → 80°C 20분 불활성화 → PCR 정제 (또는 젤 추출).`,
+      `<strong>ELPIS Overlap Cloner 원형화 (총 10 µL):</strong> 정제 DNA <strong>50–100 ng</strong> + 10X Overlap Cloner Buffer 1 µL + Overlap Cloner Enzyme 1 µL + 증류수 (총 10 µL) → <strong>37°C 30–60분</strong> 반응.`,
+      `<strong>형질전환:</strong> 반응액 5–10 µL를 고효율 DH5α (≥10⁸ cfu/µg) 50–100 µL에 heat shock → SOC 37°C 1시간 회복 → 항생제 플레이트 도말.`
+    ];
+  } else if (route === 'BackToBackKld') {
+    asmSteps = [
+      `<strong>NEB KLD 1-Tube 반응 (총 10 µL):</strong> PCR 산물 1 µL + 2X KLD Reaction Buffer 5 µL + 10X KLD Enzyme Mix 1 µL + 증류수 3 µL → <strong>실온 5–15분</strong>.`,
+      `<strong>형질전환:</strong> KLD 반응액 5 µL를 DH5α 50 µL에 heat shock → SOC 37°C 1시간 회복 → 도말.`
+    ];
+  } else {
+    asmSteps = [
+      `<strong>NEB DpnI 원본 주형 제거:</strong> PCR 산물에 NEB DpnI 1 µL (20 U) 첨가 → <strong>37°C 1시간</strong> 반응 → 80°C 20분 불활성화 (컬럼 정제 권장).`,
+      `<strong>직접 형질전환 (E. coli 내재 원형화):</strong> DpnI 처리 DNA 2–5 µL를 고효율 DH5α 50 µL에 heat shock → SOC 37°C 1시간 회복 → 도말.`
+    ];
+  }
+
+  // 5. Agarose Gel Electrophoresis Guide
+  const gelPct = ampLen >= 5000 ? '0.8% Agarose' : (ampLen >= 1000 ? '1.0% Agarose' : (ampLen >= 300 ? '1.5% Agarose' : '2.0% Agarose'));
+  const gelVolt = ampLen >= 5000 ? '100 V · 35–45 min' : '100 V · 30 min';
+  const gelLadder = ampLen >= 1000 ? '1 kb Plus Ladder' : '100 bp Ladder';
+  const rflpEnz = document.getElementById('gel-enzyme-select').value;
+  const ins = state.action === 'delete' ? '' : cleanDna(document.getElementById('input-insert').value);
+  const tgt = state.plasmid.slice(0, state.delStart) + ins + state.plasmid.slice(state.delEnd);
+  const sb = digestBands(state.plasmid, rflpEnz), tb = digestBands(tgt, rflpEnz);
+
+  const plainProtocol = [
+    `# Cloning Protocol (${route} / ${isKod ? 'KOD Hot Start' : 'Platinum SuperFi II'})`,
+    `Fwd (${cand.fwdLen} nt): ${cand.fwdFull}`,
+    `Rev (${cand.revLen} nt): ${cand.revFull}`,
+    `\n[1. Backbone / Template]\n${backboneText.replace(/<[^>]+>/g, '')}`,
+    `\n[2. 50 uL PCR Master Mix]\n` + mmRows.map(r => `- ${r[0]}: ${r[1]} (${r[2]})`).join('\n'),
+    `\n[3. PCR Cycling]\n` + cycleRows.map(r => `- ${r[0]}: ${r[1]}, ${r[2]} (${r[3]} cycles)`).join('\n'),
+    `\n[4. Assembly & Transformation]\n` + asmSteps.map((s, i) => `${i + 1}. ${s.replace(/<[^>]+>/g, '')}`).join('\n'),
+    `\n[5. Gel Electrophoresis]\n- ${gelPct}, 1X TAE, ${gelVolt}, ${gelLadder}\n- Expected PCR Band: ${ampLen.toLocaleString()} bp\n- Diagnostic ${rflpEnz} RFLP: Parent [${sb.join(', ')}] bp -> Target [${tb.join(', ')}] bp`
+  ].join('\n');
+
+  container.innerHTML = `
+    <section class="proto-card">
+      <div class="proto-head">
+        <div>
+          <h3>자동 생성 실험 프로토콜 (Bench Protocol Sheet)</h3>
+          <span class="meta-text">${isKod ? 'KOD Hot Start' : 'Platinum SuperFi II'} · 산물 크기 ${ampLen.toLocaleString()} bp 기준 자동 계산</span>
+        </div>
+        <button id="btn-copy-protocol" class="btn-ghost" type="button">Copy Protocol (Markdown)</button>
+      </div>
+      <div class="proto-grid">
+        <div class="proto-section full">
+          <h4>1. 백본(Backbone) &amp; 주형 준비</h4>
+          <p>${backboneText}</p>
+        </div>
+
+        <div class="proto-section">
+          <h4>2. PCR Master Mix (50 µL 기준)</h4>
+          <table class="data-table">
+            <thead><tr><th>Reagent</th><th>Volume</th><th>Final</th></tr></thead>
+            <tbody>${mmRows.map(r => `<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td>${r[2]}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+
+        <div class="proto-section">
+          <h4>3. PCR 사이클 조건 (Thermal Cycler)</h4>
+          <table class="data-table">
+            <thead><tr><th>Step</th><th>Temp</th><th>Time</th><th>Cycles</th></tr></thead>
+            <tbody>${cycleRows.map(r => `<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td><code>${r[2]}</code></td><td>${r[3]}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+
+        <div class="proto-section">
+          <h4>4. 효소 처리 · 조립(Assembly) · 형질전환</h4>
+          <ol class="proto-steps-list">${asmSteps.map(s => `<li>${s}</li>`).join('')}</ol>
+        </div>
+
+        <div class="proto-section">
+          <h4>5. 아가로스 젤 전기영동 &amp; 콜로니 검증</h4>
+          <div class="proto-gel-pills">
+            <span class="proto-pill">${gelPct}</span>
+            <span class="proto-pill">1X TAE</span>
+            <span class="proto-pill">${gelVolt}</span>
+            <span class="proto-pill">${gelLadder}</span>
+          </div>
+          <p>
+            <strong>PCR 밴드 확인:</strong> PCR 산물 2–5 µL 로딩 후 <strong>${ampLen.toLocaleString()} bp</strong> 단일 밴드 확인 (비특이 밴드 동반 시 해당 밴드만 Gel Extraction).<br/>
+            <strong>미니프렙 진단 절단 (${rflpEnz}):</strong> 원본 <code>[${sb.join(', ')}] bp</code> → 성공 클론 <code>[${tb.join(', ')}] bp</code> 밴드 변화 확인 후 Sanger 시퀀싱.
+          </p>
+        </div>
+      </div>
+    </section>`;
+
+  document.getElementById('btn-copy-protocol')?.addEventListener('click', (e) => {
+    navigator.clipboard?.writeText(plainProtocol);
+    e.target.textContent = 'Copied!';
+    setTimeout(() => (e.target.textContent = 'Copy Protocol (Markdown)'), 1300);
+  });
 }
 
 function designT4Client() {
@@ -714,24 +921,45 @@ async function runDesign() {
   const maxOligo = +document.getElementById('input-max-oligo').value;
   const codonRescue = document.getElementById('chk-codon-rescue').checked;
 
-  // Recommendations strip
+  // Clickable recommendations strip
   const recs = buildRecommendations(Math.max(0, state.delEnd - state.delStart), insert.length);
-  document.getElementById('recommendation-box').innerHTML = recs.map(r => `
-    <div class="rec-card ${r.top ? 'top' : ''}">
+  const recBox = document.getElementById('recommendation-box');
+  recBox.innerHTML = recs.map((r, i) => `
+    <div class="rec-card ${r.top ? 'top' : ''}" data-rec-idx="${i}">
       <div class="rec-card-head">
         <h4>#${r.rank} ${r.title}</h4>
-        ${r.top ? '<span class="badge badge-pass">Recommended</span>' : '<span class="badge badge-warn">Alternative</span>'}
+        ${r.top ? '<span class="badge badge-pass">Recommended</span>' : '<span class="badge badge-warn">Tier-1 / Option</span>'}
       </div>
       <p>${r.desc}</p>
+      <div class="rec-cta">클릭하여 이 방법으로 프라이머 · 프로토콜 생성 →</div>
     </div>`).join('');
+
+  recBox.querySelectorAll('.rec-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const r = recs[+card.dataset.recIdx];
+      state.method = r.methodKey;
+      document.getElementById('method-select').value = r.methodKey;
+      if (r.enzymes) {
+        document.getElementById('t4-left-enz').value = r.enzymes[0];
+        document.getElementById('t4-right-enz').value = r.enzymes[1];
+      }
+      syncActionUi();
+      runDesign();
+    });
+  });
 
   if (state.action === 't4' || state.method === 't4') {
     document.getElementById('rescue-banner').classList.add('hidden');
     const t4 = designT4Client();
     const box = document.getElementById('design-results');
-    if (t4.error) { box.innerHTML = `<div class="card pad-card"><strong>T4 차단:</strong> ${t4.error}</div>`; return; }
+    if (t4.error) {
+      box.innerHTML = `<div class="card pad-card"><strong>T4 차단:</strong> ${t4.error}</div>`;
+      renderProtocolSheet(null);
+      return;
+    }
     box.innerHTML = renderCandidateCard(t4);
     bindCopy(box);
+    renderProtocolSheet(t4);
     state.lastLeanCert = t4.leanCertificate;
     document.getElementById('lean-code').textContent = state.lastLeanCert;
     return;
@@ -762,6 +990,7 @@ async function runDesign() {
     ? data.candidates.map(renderCandidateCard).join('')
     : '<div class="card pad-card meta-text">조건을 만족하는 후보가 없습니다. Max Oligo를 65 nt로 올리거나 Codon Rescue를 켜세요.</div>';
   bindCopy(box);
+  renderProtocolSheet(data.candidates?.[0] || null);
   state.lastLeanCert = data.candidates?.find(c => c.leanCertificate)?.leanCertificate || '-- No Lean 4 certificate for this route.';
   document.getElementById('lean-code').textContent = state.lastLeanCert;
   renderVirtualGel();

@@ -9,6 +9,7 @@ pub mod enzymes;
 pub mod fileio;
 pub mod json;
 pub mod profiles;
+pub mod protocol;
 pub mod recommender;
 pub mod specificity;
 pub mod thermo;

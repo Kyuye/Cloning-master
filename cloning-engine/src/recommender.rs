@@ -183,35 +183,57 @@ pub fn recommend_cloning_routes(
             }
         }
         _ => {
-            // Long insertion / gene swap (> 60 bp) -> Multi-fragment Overlap Cloner or T4 Restriction-Ligation
-            if profile.route_allowed(CloningRoute::MultiFragOverlapCloner) {
-                recs.push(RouteRecommendation {
-                    rank: 1,
-                    recommended: true,
-                    available_in_lab: true,
-                    route: CloningRoute::MultiFragOverlapCloner,
-                    title: "2-Fragment Seamless Assembly (ELPIS Overlap Cloner 37°C)",
-                    rationale: format!(
-                        "{insert_len} bp 장쇄 삽입·교체는 60 nt 올리고 한계를 초과하므로, 벡터 선형화 + 인서트 PCR(양말단 15–20 bp overlap) 2-조각 조립이 최적입니다."
-                    ),
-                    suggested_enzymes: None,
-                });
-            }
+            // Long insertion / gene swap (> 60 bp):
+            // T4 Restriction-Ligation is Tier-1 (highest reliability!) whenever flanking unique sites exist!
             if let Some((le, re)) = flanking_t4 {
                 if profile.route_allowed(CloningRoute::T4RestrictionLigation) {
                     recs.push(RouteRecommendation {
-                        rank: recs.len() + 1,
-                        recommended: recs.is_empty(),
+                        rank: 1,
+                        recommended: true,
                         available_in_lab: true,
                         route: CloningRoute::T4RestrictionLigation,
-                        title: "T4 Restriction-Ligation (Directional Double Digest)",
+                        title: "NEB T4 Restriction-Ligation (방향성 Double Digest — 최우선)",
                         rationale: format!(
-                            "편집 양측에 고유 제한효소 자리({le} / {re})가 존재하여 NEB T4 Ligase 방향성 서브클로닝이 가능합니다."
+                            "편집 양측에 고유 제한효소 자리({le} / {re})가 존재하여 가장 검증되고 실패율이 낮은 NEB T4 방향성 서브클로닝이 1순위입니다."
                         ),
                         suggested_enzymes: Some((le, re)),
                     });
                 }
             }
+            if profile.route_allowed(CloningRoute::MultiFragOverlapCloner) {
+                let is_first = recs.is_empty();
+                recs.push(RouteRecommendation {
+                    rank: recs.len() + 1,
+                    recommended: is_first,
+                    available_in_lab: true,
+                    route: CloningRoute::MultiFragOverlapCloner,
+                    title: "2-Fragment Seamless Assembly (ELPIS Overlap Cloner 37°C)",
+                    rationale: format!(
+                        "{insert_len} bp 장쇄 삽입·교체를 제한효소 자리 제약 없이 벡터 선형화 + 인서트 PCR(양말단 15–20 bp overlap) 2-조각 조립으로 수행합니다."
+                    ),
+                    suggested_enzymes: None,
+                });
+            }
+        }
+    }
+
+    // For medium edits (13..=60 bp), if flanking unique sites exist within 300 bp, also surface T4 as an equal peer option!
+    if matches!(action, EditAction::Substitute | EditAction::Insert)
+        && (13..=60).contains(&insert_len)
+        && profile.route_allowed(CloningRoute::T4RestrictionLigation)
+    {
+        if let Some((le, re)) = flanking_t4 {
+            recs.push(RouteRecommendation {
+                rank: recs.len() + 1,
+                recommended: false,
+                available_in_lab: true,
+                route: CloningRoute::T4RestrictionLigation,
+                title: "NEB T4 Restriction-Ligation (고유 제한효소 교체)",
+                rationale: format!(
+                    "양측 고유 제한효소({le} / {re}) 구간을 인서트로 교체하는 고신뢰 T4 경로도 동급 선택지로 가능합니다."
+                ),
+                suggested_enzymes: Some((le, re)),
+            });
         }
     }
 

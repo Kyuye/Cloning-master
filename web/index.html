@@ -192,18 +192,18 @@
                 <button class="pill-btn" data-action="delete">삭제 (Delete)</button>
                 <button class="pill-btn active" data-action="substitute">치환 / 변이 (Substitute)</button>
                 <button class="pill-btn" data-action="insert">삽입 / 링커 (Insert)</button>
-                <button class="pill-btn" data-action="t4">T4 서브클로닝 (T4)</button>
+                <button class="pill-btn" data-action="t4">T4 클로닝 (T4 Ligation)</button>
               </div>
             </div>
 
             <div class="step-block">
-              <div class="step-label">2. 클로닝 방법 (Method)</div>
+              <div class="step-label">2. 클로닝 방법 (Tier-1 동급 선택 · 자동 추천)</div>
               <select id="method-select" aria-label="Cloning method">
                 <option value="auto" selected>자동 추천 (Auto Recommend — 최적 경로)</option>
-                <option value="overlap">ELPIS Overlap Cloner (37°C) / In-Fusion</option>
-                <option value="sdm">Direct Liu–Naismith SDM (DpnI only)</option>
-                <option value="t4">T4 Restriction-Ligation (NEB T4)</option>
-                <option value="kld">Back-to-Back Inverse PCR + KLD</option>
+                <option value="t4">NEB T4 Restriction-Ligation (Tier-1)</option>
+                <option value="overlap">ELPIS Overlap Cloner (37°C) / In-Fusion (Tier-1)</option>
+                <option value="sdm">Direct Liu–Naismith SDM + NEB DpnI (Tier-1)</option>
+                <option value="kld">Back-to-Back Inverse PCR + KLD (Universal)</option>
               </select>
             </div>
           </div>
@@ -234,14 +234,14 @@
             </div>
           </div>
 
-          <!-- T4 Subcloning Specific Controls -->
+          <!-- T4 Cloning Specific Controls -->
           <div id="t4-fields" class="form-grid hidden">
             <div class="field">
-              <label for="t4-left-enz">5' Left Restriction Enzyme</label>
+              <label for="t4-left-enz">5' Left Restriction Enzyme (Unique)</label>
               <select id="t4-left-enz"></select>
             </div>
             <div class="field">
-              <label for="t4-right-enz">3' Right Restriction Enzyme</label>
+              <label for="t4-right-enz">3' Right Restriction Enzyme (Unique)</label>
               <select id="t4-right-enz"></select>
             </div>
             <div class="field">
@@ -259,13 +259,14 @@
               <input id="chk-codon-rescue" type="checkbox" />
               <span><strong>Codon Rescue</strong> (아미노산 보존 동의 코돈 최적화 — 내부 반복·기존 링커 충돌·팰린드롬 제거)</span>
             </label>
-            <button id="btn-run-design" class="btn-primary" type="button">최적 클로닝 추천 &amp; 프라이머 설계</button>
+            <button id="btn-run-design" class="btn-primary" type="button">최적 클로닝 추천 &amp; 프라이머 · 프로토콜 생성</button>
           </div>
         </div>
 
         <div id="recommendation-box" class="rec-strip"></div>
         <div id="rescue-banner" class="rescue-banner hidden"></div>
         <div id="design-results" class="results-stack"></div>
+        <div id="protocol-sheet" class="protocol-sheet"></div>
       </section>
 
       <!-- VIEW 3: EXISTING PRIMER EVALUATOR -->

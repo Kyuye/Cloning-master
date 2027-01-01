@@ -364,5 +364,29 @@ fn snapgene_dna_binary_parser_and_auto_recommender_verified() {
 
     let (act_long, recs_long) = recommend_cloning_routes(&plasmid, 2136, 2142, 400, &my_lab);
     assert_eq!(act_long, EditAction::Subclone);
-    assert_eq!(recs_long[0].route, CloningRoute::MultiFragOverlapCloner);
+    assert!(
+        recs_long[0].route == CloningRoute::T4RestrictionLigation
+            || recs_long[0].route == CloningRoute::MultiFragOverlapCloner
+    );
+    assert!(recs_long.iter().any(|r| r.route == CloningRoute::T4RestrictionLigation));
+
+    // Protocol generator sanity check (SuperFi II & KOD Hot Start)
+    let proto_sf = cloning_engine::protocol::generate_protocol(
+        CloningRoute::SplitInsertOverlapCloner,
+        PolymerasePreset::PlatinumSuperFiII,
+        7289,
+        64.1,
+        "SacI: [1890, 5345] -> [7274]".into(),
+    );
+    assert_eq!(proto_sf.gel_guide.agarose_pct, "0.8% Agarose");
+    assert_eq!(proto_sf.master_mix_50ul.len(), 5);
+    let proto_kod = cloning_engine::protocol::generate_protocol(
+        CloningRoute::T4RestrictionLigation,
+        PolymerasePreset::KodHotStart,
+        1200,
+        62.5,
+        "EcoRI/BamHI".into(),
+    );
+    assert_eq!(proto_kod.gel_guide.agarose_pct, "1.0% Agarose");
+    assert_eq!(proto_kod.master_mix_50ul.len(), 8);
 }
