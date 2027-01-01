@@ -238,11 +238,34 @@ fn handle_design(body: &str) -> (u16, String) {
         items.push(candidate_to_json(c, &rep, cert.as_deref()));
     }
 
+    let (action, recs) = cloning_engine::recommender::recommend_cloning_routes(
+        &req.plasmid,
+        req.del_start,
+        req.del_end,
+        req.insert.len(),
+        &profile,
+    );
+    let recs_json: Vec<String> = recs
+        .iter()
+        .map(|r| {
+            format!(
+                "{{\"rank\":{},\"recommended\":{},\"route\":\"{:?}\",\"title\":\"{}\",\"rationale\":\"{}\"}}",
+                r.rank,
+                r.recommended,
+                r.route,
+                escape_json(r.title),
+                escape_json(&r.rationale)
+            )
+        })
+        .collect();
+
     (
         200,
         format!(
-            "{{\"profile\":\"{}\",\"codonRescue\":{},\"candidates\":[{}]}}",
+            "{{\"profile\":\"{}\",\"action\":\"{:?}\",\"recommendations\":[{}],\"codonRescue\":{},\"candidates\":[{}]}}",
             profile.name,
+            action,
+            recs_json.join(","),
             rescue_json,
             items.join(",")
         ),

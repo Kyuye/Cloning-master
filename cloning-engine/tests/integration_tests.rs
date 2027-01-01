@@ -317,3 +317,52 @@ fn rust_exported_lean4_certificate_verifies_in_lean4_kernel() {
     }
     let _ = std::fs::remove_file(&cert_path);
 }
+
+#[test]
+fn snapgene_dna_binary_parser_and_auto_recommender_verified() {
+    use cloning_engine::fileio::parse_plasmid_auto;
+    use cloning_engine::recommender::{recommend_cloning_routes, EditAction};
+
+    // Build a genuine binary SnapGene .dna packet stream in memory
+    let mut dna_bytes: Vec<u8> = Vec::new();
+    // Cookie packet 0x09 (len 14)
+    dna_bytes.push(0x09);
+    dna_bytes.extend_from_slice(&14u32.to_be_bytes());
+    dna_bytes.extend_from_slice(b"SnapGene");
+    dna_bytes.extend_from_slice(&[0, 1, 0, 14, 0, 14]);
+    // Sequence packet 0x00 (props=0x05 circular+Dam+, seq="ATGGAGCTCATGGATATC")
+    let seq_payload = b"\x05ATGGAGCTCATGGATATC";
+    dna_bytes.push(0x00);
+    dna_bytes.extend_from_slice(&(seq_payload.len() as u32).to_be_bytes());
+    dna_bytes.extend_from_slice(seq_payload);
+    // Features XML packet 0x0A
+    let xml = br##"<Features><Feature name="TEV_Domain" type="CDS" directionality="1"><Segment range="1-18" color="#0d9488"/></Feature></Features>"##;
+    dna_bytes.push(0x0A);
+    dna_bytes.extend_from_slice(&(xml.len() as u32).to_be_bytes());
+    dna_bytes.extend_from_slice(xml);
+
+    let parsed = parse_plasmid_auto(&dna_bytes, "test.dna").expect("parse SnapGene .dna");
+    assert_eq!(parsed.format, "SnapGene (.dna)");
+    assert_eq!(parsed.sequence.len(), 18);
+    assert!(parsed.dam_methylated);
+    assert_eq!(parsed.features.len(), 1);
+    assert_eq!(parsed.features[0].name, "TEV_Domain");
+    assert_eq!(parsed.features[0].start, 0);
+    assert_eq!(parsed.features[0].end, 18);
+
+    // Auto-Recommender checks across user actions under `My Lab`
+    let plasmid = parse_strand(REAL_PLASMID_7235).unwrap();
+    let my_lab = LabProfile::my_lab();
+
+    let (act_pt, recs_pt) = recommend_cloning_routes(&plasmid, 2136, 2139, 3, &my_lab);
+    assert_eq!(act_pt, EditAction::Substitute);
+    assert_eq!(recs_pt[0].route, CloningRoute::PointSdmLiuNaismith);
+
+    let (act_45, recs_45) = recommend_cloning_routes(&plasmid, 2136, 2142, 45, &my_lab);
+    assert_eq!(act_45, EditAction::Substitute);
+    assert_eq!(recs_45[0].route, CloningRoute::SplitInsertOverlapCloner);
+
+    let (act_long, recs_long) = recommend_cloning_routes(&plasmid, 2136, 2142, 400, &my_lab);
+    assert_eq!(act_long, EditAction::Subclone);
+    assert_eq!(recs_long[0].route, CloningRoute::MultiFragOverlapCloner);
+}

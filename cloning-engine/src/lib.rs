@@ -6,8 +6,10 @@
 pub mod base;
 pub mod designer;
 pub mod enzymes;
+pub mod fileio;
 pub mod json;
 pub mod profiles;
+pub mod recommender;
 pub mod specificity;
 pub mod thermo;
 pub mod translation;

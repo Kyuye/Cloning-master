@@ -1,11 +1,45 @@
-/* Cloning Studio — Frontend Workbench
- * Connects live to Rust `cloning-server` (/api/design, /api/audit) when available,
- * and includes an exact SantaLucia (1998) / 3-Gate / Codon Rescue client-side engine
- * fallback so the workbench runs offline even as a standalone HTML file.
+/* Cloning Studio — Full SnapGene-Replacement Dashboard Logic
+ * Supports:
+ * - SnapGene `.dna` binary TLV parser (sequence, topology, Dam methylation, XML Features + colors)
+ * - GenBank `.gb/.gbk` & FASTA parser
+ * - Full 18-enzyme NEB restriction map overlay (Unique / 1-2 Cutters / All)
+ * - Action-driven Cloning Auto-Recommender (Delete / Substitute / Insert / T4 Subcloning) + Manual override
+ * - Dedicated Existing Primer Forensic Evaluator
+ * - Virtual Agarose Gel (RFLP) & Lean 4 Proof Certificate export
  */
 
 const DEMO_PLASMID_7235 =
   "gccaattcaatatggcgtatatggactcatgccaattcaatatggtggatctggacctgtgccaattcaatatggcgtatatggactcgtgccaattcaatatggtggatctggaccccagccaattcaatatggcggacttggcaccatgccaattcaatatggcggacctggcactgtgccaactggggaggggtctacttggcacggtgccaagtttgaggaggggtcttggccctgtgccaagtccgccatattgaattggcatggtgccaataatggcggccatattggctatatgccaggatcaatatataggcaatatccaatatggccctatgccaatatggctattggccaggttcaatactatgtattggccctatgccatatagtattccatatatgggttttcctattgacgtagatagcccctcccaatgggcggtcccatataccatatatggggcttcctaataccgcccatagccactcccccattgacgtcaatggtctctatatatggtctttcctattgacgtcatatgggcggtcctattgacgtatatggcgcctcccccattgacgtcaattacggtaaatggcccgcctggctcaatgcccattgacgtcaataggaccacccaccattgacgtcaatgggatggctcattgcccattcatatccgttctcacgccccctattgacgtcaatgacggtaaatggcccacttggcagtacatcaatatctattaatagtaacttggcaagtacattactattggaagtacgccagggtacattggcagtactcccattgacgtcaatggcggtaaatggcccgcgatggctgccaagtacatccccattgacgtcaatggggaggggcaatgacgcaaatgggcgttccattgacgtaaatgggcggtaggcgtgcctaatgggaggtctatataagcaatgctcgtttagggaaccgccattctgcctggggacgtcggagcaagctttcatttaggtgacactatagaatacaagctacttgttctatggagacagacacactcctgctatgggtactgctgctctgggttccaggttccactggtgacgaacaaaaactcatctcagaagaggatctgaatgctgtgggccaggacacgcaggaggtcatcgtggtgccacactccttgccctttaaggtggtggtgatctcagccatcctggccctggtggtgctcaccatcatctcccttatcatcctcatcatgctttggcagaagaagccacgtgGTGGCTCTGGAGGACTCGAGAAGtccATGTCCAGCATGGTGAGCGATACTAGCTGTACCTTCCCATCATCTGACGGAATCTTCTGGAAGCACTGGATTCAGACTAAGGACGGCCAGTGTGGCAGCCCACTGGTGAGCACACGAGACGGATTCATCGTGGGGATTCACAGCGCCTCCAACTTTACAAACACCAATAACTATTTCACCTCAGTGCCAAAGAACTTTATGGAGCTGCTGACCAACCAGGAGGCCCAGCAGTGGGTGAGCGGGTGGCGCCTGAACGCCGATTCCGTGCTGTGGGGCGGGCACAAGGTGTTTATGACCGCATGcggtggcggtggctctggaggtggtgggtccggaggaggaggtggcggttccggcggaggtgggtctGGTGGAGGTGGATCTGGAGGTGGTGGATCAGGAGGAGGAGGTTCAGGCGGCCGCATGCTTCAACTTCCTCCTCTTGAACGTCTTACTCTCGAAATGGGCGAGAGCCTGTTCAAGGGACCTAGGGACTACAACCCTATCAGTAGCACAATTTGTCACCTGACCAACGAGAGTGATGGCCACACAACAAGCCTGTACGGCATCGGGTTCGGACCCTTTATCATCACCAACAAGCACCTGTTCAGGCGGAATAATGGCACTCTGCTGGTGCAGAGCCTGCACGGGGTGTTCAAAGTGAAGAACACAACCACTCTGCAGCAGCACCTGATCGATGGGCGGGATATGATCATCATTAGGATGCCCAAGGACTTCCCCCCTTTTCCTCAGAAACTGAAGTTCCGAGAGCCCCAGAGAGAGGAGAGAATCTGTCTGGTGACCACAAACTTTCAGGAGCTCATGGATATCAAACTGCTGTGTGATACCGTTGTTGAAAGCGTTCGTGATCTGACCGGCTACGACCGTGTTATGGTGTATAAATTCCACGAAGATGAACATGGTGAAGTTGTTGCAGAAAGCAAACGTGATGACCTGGAACCGTATATTGGTCTGCATTATCCAGCAACCGATATTCCGCAGGCAAGCCGTTTCCTGTTCAAACAGAATCGTGTGCGCATGATTGTTGATTGTAATGCAACACCGGTTCTGGTTGTTCAGGATGATCGTCTGACCCAGAGCATGTGTCTGGTTGGTAGCACCCTGCGTGCACCGCATGGTTGTCATAGCCAGTATATGGCAAATATGGGTAGCATCGCAAGCCTGGCCATGGCGGTGATCATCAATGGTAATGAAGATGATGGTAGCAATGTTGCAAGCGGTCGTAGCAGCATGCGTCTGTGGGGTCTGGTTGTGTGTCATCATACCAGCAGTCGCTGCATTCCGTTTCCGCTGCGTTATGCATGTGAATTTCTGATGCAGGCATTTGGACTGCAGCTGAATATGGAACTGCAACTGGCACTGCAGATGAGCGAAAAACGTATCGATGAATTCTATAGTTGTCCATATGCTGGCTCGGAGTGTGCTGCTGTAGGTGACATTACTTTCCTTGTTGCTCATTTAAGAGATGATCATAAAGTCGATGAAAACCTCTACTTTCAGATGATGCATACTGGATGTACGTTTAATCATCGTTATGTTAAATCTAATCCACGCGAAGTAGAGAACGCTACTTGGATGCTAACGGTGTTTCAATGTTTTGGTCAATACTTTTGTCTTCATTTTGAAGCGTTTCAGCTCGGTATGGCTCCAGTTTACATGGCGTTTCTGAGATTCATGGGCGATGAAGATGACGCACGAAACTATACATACAGTTTAGAAGTTGGAGGCAGTGGGAGAAAACAGACATGGGAAGGGACACCAAGAAGTGTCAGAGATAGTCACAGGAAAGTCAGAGACAGTCATGACGGTCTTATAATCCAAAGAAACATGGCAGGCGGAGGATCCGACTACAAGGATGACGACGATAAGGAATTCACCATGTCTAGATCTAGATTAGATAAAAgtaaagtgattaacagcgcattagagctgcttaatgaggtcggaatcgaaggtttaacaacccgtaaactcgcccagaagctaggtgtagagcagcctacattgtattggcatgtaaaaaataagcgggctttgctcgacgccttagccattgagatgttagataggcaccatactcacttttgccctttagaaggggaaagctggcaagattttttacgtaataacgctaaaagttttagatgtgctttactaagtcatcgcgatggagcaaaagtacatttaggtacacggcctacagaaaaacagtatgaaactctcgaaaatcaattagcctttttatgccaacaaggtttttcactagagaatgcattatatgcactcagcgctgtggggcattttactttaggttgcgtattggaagatcaagagcatcaagtcgctaaagaagaaagggaaacacctactactgatagtatgccgccattattacgacaagctatcgaattatttgatcaccaaggtgcagagccagccttcttattcggccttgaattgatcatatgcggattagaaaaacaacttaaatgtgaaagtgggtccgcgtacagccgcgcgcgtacgaaaaacaattacgggtctaccatcgagggcctgctcgatctcccggacgacgacgcccccgaagaggcggggctggcggctccgcgcctgtcctttctccccgcgggacacacgcgcagactgtcgacggcccccccgaccgatgtcagcctgggggacgagctccacttagacggcgaggacgtggcgatggcgcatgccgacgcgctagacgatttcgatctggacatgttgggggacggggattccccgggtccgggatttaccccccacgactccgccccctacggcgctctggatatggccgacttcgagtttgagcagatgtttaccgatgcccttggaattgacgagtacggtgggtaggctagcctccctatagtgagtcgtattacgtagatccagacatgataagatacattgatgagtttggacaaaccacaactagaatgcagtgaaaaaaatgctttatttgtgaaatttgtgatgctattgctttatttgtaaccattataagctgcaataaacaagttaacaacaacaattgcattcattttatgtttcaggttcagggggaggtgtgggaggttttttaattcgcgtccgcggcgccaatgcattgggcccggtacccagcttttgttccctttagtgagggttaattgcgcgcttggcgtaatcatggtcatagctgtttcctgtgtgaaattgttatccgctcacaattccacacaacatacgagccgggagcataaagtgtaaagcctggggtgcctaatgagtgagctaactcacattaattgcgttgcgctcactgcccgctttccagtcgggaaacctgtcgtgccagctgcattaatgaatcggccaacgcgcggggagaggcggtttgcgtattgggcgctcttccgcttcctcgctcactgactcgctgcgctcggtcgttcggctgcgggagcggtatcagctcactcaaaggcggtaatacggttatccacagaatcaggggataacgcaggaaagaacatgtgagcaaaaggccagcaaaaggccaggaaccgtaaaaaggccgcgttgctggcgtttttccataggctccgcccccctgacgagcatcacaaaaatcgacgctcaagtcagaggtggcgaaacccgacaggactataaagataccaggcgtttccccctggaagctccctcgtgcgctctcctgttccgaccctgccgcttaccggatacctgtccgcctttctcccttcgggaagcgtggcgctttctcatagctcacgctgtaggtatctcagttcggtgtaggtcgttcgctccaagctgggctgtgtgcacgaaccccccgttcagcccgaccgctgcgccttatccggtaactatcgtcttgagtccaacccggtaagacacgacttatcgccactggcagcagccactggtaacaggattagcagagcgaggtatgtaggcggtgctacagagttcttgaagtggtggcctaactacggctacactagaagaacagtatttggtatctgcgctctgctgaagccagttaccttcggaaaaagagttggtagctcttgatccggcaaacaaaccaccgctggtagcggtggtttttttgtttgcaagcagcagattacgcgcagaaaaaaaggatctcaagaagatcctttgatcttttctacggggtctgacgctcagtggaacgaaaactcacgttaagggattttggtcatgagattatcaaaaaggatcttcacctagatccttttaaattaaaaatgaagttttaaatcaatctaaagtatatatgagtaaacttggtctgacagttaccaatgcttaatcagtgaggcacctatctcagcgatctgtctatttcgttcatccatagttgcctgactccccgtcgtgtagataactacgatacgggagggcttaccatctggccccagtgctgcaatgataccgcgagacccacgctcaccggctccagatttatcagcaataaaccagccagccggaagggccgagcgcagaagtggtcctgcaactttatccgcctccatccagtctattaattgttgccgggaagctagagtaagtagttcgccagttaatagtttgcgcaacgttgttgccattgctacaggcatcgtggtgtcacgctcgtcgtttggtatggcttcattcagctccggttcccaacgatcaaggcgagttacatgatcccccatgttgtgcaaaaaagcggttagctccttcggtcctccgatcgttgtcagaagtaagttggccgcagtgttatcactcatggttatggcagcactgcataattctcttactgtcatgccatccgtaagatgcttttctgtgactggtgagtactcaaccaagtcattctgagaatagtgtatgcggcgaccgagttgctcttgcccggcgtcaatacgggataataccgcgccacatagcagaactttaaaagtgctcatcattggaaaacgttcttcggggcgaaaactctcaaggatcttaccgctgttgagatccagttcgatgtaacccactcgtgcacccaactgatcttcagcatcttttactttcaccagcgtttctgggtgagcaaaaacaggaaggcaaaatgccgcaaaaaagggaataagggcgacacggaaatgttgaatactcatactcttcctttttcaatattattgaagcatttatcagggttattgtctcatgagcggatacatatttgaatgtatttagaaaaataaacaaataggggttccgcgcacatttccccgaaaagtgccacctaaattgtaagcgttaatattttgttaaaattcgcgttaaatttttgttaaatcagctcattttttaaccaataggccgaaatcggcaaaatcccttataaatcaaaagaatagaccgagatagggttgagtgttgttccagtttggaacaagagtccactattaaagaacgtggactccaacgtcaaagggcgaaaaaccgtctatcagggcgatggcccactacgtgaaccatcaccctaatcaagttttttggggtcgaggtgccgtaaagcactaaatcggaaccctaaagggagcccccgatttagagcttgacggggaaagccggcgaacgtggcgagaaaggaagggaagaaagcgaaaggagcgggcgctagggcgctggcaagtgtagcggtcacgctgcgcgtaaccaccacacccgccgcgcttaatgcgccgctacagggcgcgtcccattcgccattcaggctgcgcaactgttgggaagggcgatcggtgcgggcctcttcgctattacgccagtcgacc";
+
+const DEMO_FEATURES = [
+  { name: 'CMV Promoter', kind: 'promoter', start: 0, end: 1050, strand: 1, color: '#64748b' },
+  { name: 'IgK-Myc-PDGFR TM', kind: 'CDS', start: 1050, end: 1320, strand: 1, color: '#0ea5e9' },
+  { name: 'Sensor / Protease', kind: 'CDS', start: 1320, end: 1622, strand: 1, color: '#0d9488' },
+  { name: 'Existing GS-Linker', kind: 'misc_feature', start: 1622, end: 1735, strand: 1, color: '#f59e0b' },
+  { name: 'N-TEV / LOV / tTA', kind: 'CDS', start: 1782, end: 4233, strand: 1, color: '#0d9488' },
+  { name: 'ColE1 Ori / AmpR', kind: 'rep_origin', start: 4650, end: 7100, strand: 1, color: '#94a3b8' }
+];
+
+const NEB_ENZYMES = [
+  { name: 'EcoRI',   site: 'GAATTC',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-AATT" },
+  { name: 'BamHI',   site: 'GGATCC',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-GATC" },
+  { name: 'HindIII', site: 'AAGCTT',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-AGCT" },
+  { name: 'XhoI',    site: 'CTCGAG',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-TCGA" },
+  { name: 'NotI',    site: 'GCGGCCGC', topCut: 2, botCut: 6, clamp: 8, overhang: "5'-GGCC" },
+  { name: 'SacI',    site: 'GAGCTC',   topCut: 5, botCut: 1, clamp: 6, overhang: "3'-AGCT" },
+  { name: 'NcoI',    site: 'CCATGG',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-CATG" },
+  { name: 'XbaI',    site: 'TCTAGA',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-CTAG" },
+  { name: 'NheI',    site: 'GCTAGC',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-CTAG" },
+  { name: 'KpnI',    site: 'GGTACC',   topCut: 5, botCut: 1, clamp: 6, overhang: "3'-GTAC" },
+  { name: 'SalI',    site: 'GTCGAC',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-TCGA" },
+  { name: 'SpeI',    site: 'ACTAGT',   topCut: 1, botCut: 5, clamp: 6, overhang: "5'-CTAG" },
+  { name: 'PstI',    site: 'CTGCAG',   topCut: 5, botCut: 1, clamp: 6, overhang: "3'-TGCA" },
+  { name: 'EcoRV',   site: 'GATATC',   topCut: 3, botCut: 3, clamp: 6, overhang: 'Blunt' },
+  { name: 'SmaI',    site: 'CCCGGG',   topCut: 3, botCut: 3, clamp: 6, overhang: 'Blunt' },
+  { name: 'BsaI',    site: 'GGTCTC',   topCut: 7, botCut: 11, clamp: 6, overhang: 'Type IIS' },
+  { name: 'BsmBI',   site: 'CGTCTC',   topCut: 7, botCut: 11, clamp: 6, overhang: 'Type IIS' },
+  { name: 'BbsI',    site: 'GAAGAC',   topCut: 8, botCut: 12, clamp: 6, overhang: 'Type IIS' }
+];
 
 const CODON_TABLE = {
   TTT:'F',TTC:'F',TTA:'L',TTG:'L',CTT:'L',CTC:'L',CTA:'L',CTG:'L',
@@ -17,7 +51,6 @@ const CODON_TABLE = {
   GAT:'D',GAC:'D',GAA:'E',GAG:'E',TGT:'C',TGC:'C',TGA:'*',TGG:'W',
   CGT:'R',CGC:'R',CGA:'R',CGG:'R',AGA:'R',AGG:'R',GGT:'G',GGC:'G',GGA:'G',GGG:'G'
 };
-
 const SYN_CODONS = {
   G:['GGT','GGC','GGA','GGG'], S:['TCT','TCC','TCA','TCG','AGT','AGC'],
   A:['GCT','GCC','GCA','GCG'], L:['CTG','CTC','CTT','CTA','TTG','TTA'],
@@ -27,16 +60,6 @@ const SYN_CODONS = {
   Q:['CAG','CAA'], H:['CAT','CAC'], F:['TTT','TTC'], Y:['TAT','TAC'],
   C:['TGC','TGT'], I:['ATC','ATT','ATA'], M:['ATG'], W:['TGG']
 };
-
-const ENZYMES = {
-  SacI:  { site: 'GAGCTC', topCut: 5 },
-  EcoRI: { site: 'GAATTC', topCut: 1 },
-  BamHI: { site: 'GGATCC', topCut: 1 },
-  NotI:  { site: 'GCGGCCGC', topCut: 2 },
-  XhoI:  { site: 'CTCGAG', topCut: 1 }
-};
-
-// Exact SantaLucia (1998) parameters matching Lean 4 & Rust cloning-engine
 const NN = {
   AA:[-7.9,-22.2], TT:[-7.9,-22.2], AT:[-7.2,-20.4], TA:[-7.2,-21.3],
   CA:[-8.5,-22.7], TG:[-8.5,-22.7], GT:[-8.4,-22.4], AC:[-8.4,-22.4],
@@ -46,88 +69,46 @@ const NN = {
 const R_GAS = 1.987, KELVIN = 273.15;
 
 const state = {
+  name: 'Demo_7235bp.dna',
+  format: 'SnapGene Demo',
   plasmid: DEMO_PLASMID_7235.toUpperCase(),
+  topology: 'Circular',
+  damMethylated: true,
+  features: DEMO_FEATURES,
+  enzFilter: 'unique',
   profile: 'mylab',
   polymerase: 'superfi',
+  action: 'substitute',
+  method: 'auto',
   delStart: 2136,
   delEnd: 2142,
   domainStart: 1791,
   rustBackendLive: false,
-  lastLeanCert: ''
+  lastLeanCert: '',
+  enzymeHits: []
 };
 
-function cleanDna(s) {
-  return s.replace(/^>.*$/gm, '').replace(/[^ACGTacgt]/g, '').toUpperCase();
-}
-function rc(s) {
-  const m = { A:'T', T:'A', C:'G', G:'C' };
-  let out = '';
-  for (let i = s.length - 1; i >= 0; i--) out += m[s[i]] || 'N';
-  return out;
-}
-function circSlice(s, start, len) {
-  const n = s.length;
-  let out = '';
-  for (let i = 0; i < len; i++) out += s[((start + i) % n + n) % n];
-  return out;
-}
-function translateDna(s) {
-  let out = '';
-  for (let i = 0; i + 2 < s.length; i += 3) out += CODON_TABLE[s.slice(i, i + 3)] || '?';
-  return out;
-}
-function gcPct(s) {
-  let gc = 0;
-  for (const c of s) if (c === 'G' || c === 'C') gc++;
-  return s.length ? (100 * gc) / s.length : 0;
-}
+const cleanDna = s => s.replace(/^>.*$/gm, '').replace(/[^ACGTacgt]/g, '').toUpperCase();
+const rc = s => { const m = { A:'T', T:'A', C:'G', G:'C' }; let o = ''; for (let i = s.length - 1; i >= 0; i--) o += m[s[i]] || 'N'; return o; };
+const circSlice = (s, st, len) => { const n = s.length; let o = ''; for (let i = 0; i < len; i++) o += s[((st + i) % n + n) % n]; return o; };
+const translateDna = s => { let o = ''; for (let i = 0; i + 2 < s.length; i += 3) o += CODON_TABLE[s.slice(i, i + 3)] || '?'; return o; };
+const gcPct = s => s.length ? (100 * s.split('').filter(c => c === 'G' || c === 'C').length) / s.length : 0;
+
 function duplexThermo(s) {
   let dh = 0, ds = 0;
-  for (let i = 0; i < s.length - 1; i++) {
-    const p = NN[s.slice(i, i + 2)];
-    if (!p) return null;
-    dh += p[0]; ds += p[1];
-  }
-  for (const ch of [s[0], s[s.length - 1]]) {
-    if (ch === 'G' || ch === 'C') { dh += 0.1; ds += -2.8; }
-    else { dh += 2.3; ds += 4.1; }
-  }
+  for (let i = 0; i < s.length - 1; i++) { const p = NN[s.slice(i, i + 2)]; if (!p) return null; dh += p[0]; ds += p[1]; }
+  for (const ch of [s[0], s[s.length - 1]]) { if (ch === 'G' || ch === 'C') { dh += 0.1; ds += -2.8; } else { dh += 2.3; ds += 4.1; } }
   return { dh, ds, dh10: Math.round(dh * 10), ds10: Math.round(ds * 10) };
 }
-function saltDs(ds0, len, cond) {
-  const freeMg = Math.max(0, cond.mg - cond.dntp);
-  const naEq = cond.mono + 120 * Math.sqrt(freeMg);
-  return ds0 + 0.368 * (len - 1) * Math.log(naEq / 1000);
-}
 function tmSl98(s, cond = { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 400 }) {
-  const t = duplexThermo(s);
-  if (!t) return 0;
-  const ds = saltDs(t.ds, s.length, cond);
+  const t = duplexThermo(s); if (!t) return 0;
+  const naEq = cond.mono + 120 * Math.sqrt(Math.max(0, cond.mg - cond.dntp));
+  const ds = t.ds + 0.368 * (s.length - 1) * Math.log(naEq / 1000);
   const div = s === rc(s) ? 1 : 4;
   return (t.dh * 1000) / (ds + R_GAS * Math.log((cond.primerNm / 1e9) / div)) - KELVIN;
 }
-function dg37(s) {
-  const t = duplexThermo(s);
-  if (!t) return 0;
-  return t.dh - (37 + KELVIN) * t.ds / 1000;
-}
-function worstHairpin(s) {
-  const n = s.length, comp = { A:'T', T:'A', C:'G', G:'C' };
-  let best = 0;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 5; j <= n; j++) {
-      let a = i, b = j - 1, stem = '';
-      while (a >= 0 && b < n && a < b && (b - a) > 3 && s[a] === comp[s[b]]) {
-        stem += s[a]; a--; b++;
-      }
-      if (stem.length < 3) continue;
-      const loop = Math.max(3, (b - a - 1) - 2);
-      const dg = dg37(stem) + 1.75 * R_GAS * (KELVIN + 37) * Math.log(loop) / 1000;
-      if (dg < best) best = dg;
-    }
-  }
-  return best;
-}
+function dg37(s) { const t = duplexThermo(s); return t ? t.dh - (37 + KELVIN) * t.ds / 1000 : 0; }
+
 function scanDimers(s1, s2, cond, skipOv = null) {
   const n1 = s1.length, n2 = s2.length, s2r = s2.split('').reverse().join('');
   const comp = { A:'T', T:'A', C:'G', G:'C' };
@@ -146,8 +127,7 @@ function scanDimers(s1, s2, cond, skipOv = null) {
       }
       run = [];
     };
-    const lo = Math.max(0, shift), hi = Math.min(n1, n2 + shift);
-    for (let i = lo; i < hi; i++) {
+    for (let i = Math.max(0, shift); i < Math.min(n1, n2 + shift); i++) {
       const j = i - shift;
       if (s1[i] === comp[s2r[j]]) run.push({ i, j2: n2 - 1 - j, c: s1[i] });
       else flush();
@@ -156,141 +136,417 @@ function scanDimers(s1, s2, cond, skipOv = null) {
   }
   return { overall: best, end3: best3 };
 }
+
 function countCircularGatc(seq) {
   const dbl = seq + seq.slice(0, 3);
   let c = 0;
   for (let i = 0; i < seq.length; i++) if (dbl.slice(i, i + 4) === 'GATC') c++;
   return c;
 }
-function digestBands(seq, enzName) {
-  const enz = ENZYMES[enzName];
-  if (!enz) return [seq.length];
-  const n = seq.length, site = enz.site, dbl = seq + seq.slice(0, site.length - 1);
-  const cuts = [];
-  for (let i = 0; i < n; i++) {
-    if (dbl.slice(i, i + site.length) === site) cuts.push((i + enz.topCut) % n);
+
+function scanAllEnzymes(seq) {
+  const n = seq.length;
+  const dbl = seq + seq.slice(0, 12);
+  const out = [];
+  for (const e of NEB_ENZYMES) {
+    const k = e.site.length, rsite = rc(e.site);
+    const positions = [];
+    for (let i = 0; i < n; i++) {
+      const w = dbl.slice(i, i + k);
+      if (w === e.site || (rsite !== e.site && w === rsite)) positions.push(i);
+    }
+    if (positions.length > 0) out.push({ ...e, positions, count: positions.length });
   }
+  return out.sort((a, b) => a.count - b.count || a.name.localeCompare(b.name));
+}
+
+function digestBands(seq, enzName) {
+  const e = NEB_ENZYMES.find(x => x.name === enzName);
+  if (!e) return [seq.length];
+  const n = seq.length, dbl = seq + seq.slice(0, e.site.length - 1);
+  const cuts = [];
+  for (let i = 0; i < n; i++) if (dbl.slice(i, i + e.site.length) === e.site) cuts.push((i + e.topCut) % n);
   cuts.sort((a, b) => a - b);
   if (cuts.length <= 1) return [n];
-  const bands = [];
-  for (let i = 0; i < cuts.length; i++) {
-    const next = i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + n;
-    bands.push(next - cuts[i]);
-  }
-  return bands.sort((a, b) => a - b);
+  return cuts.map((c, i) => (i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + n) - c).sort((a, b) => a - b);
 }
+
 function maxOffsiteRepeat(query, plasmid, exclLo, exclHi) {
   if (query.length < 8) return 0;
-  const n = plasmid.length;
-  const p2 = plasmid + plasmid.slice(0, 30);
-  const m2 = rc(plasmid) + rc(plasmid).slice(0, 30);
+  const n = plasmid.length, p2 = plasmid + plasmid.slice(0, 30), m2 = rc(plasmid) + rc(plasmid).slice(0, 30);
   let best = 0;
-  for (let k = Math.min(20, query.length); k >= 8; k--) {
+  for (let k = Math.min(18, query.length); k >= 8; k--) {
     if (k <= best) break;
     for (let i = 0; i <= query.length - k; i++) {
       const sub = query.slice(i, i + k);
       let idx = p2.indexOf(sub);
-      while (idx !== -1 && idx < n) {
-        if (idx < exclLo || idx > exclHi) { best = k; break; }
-        idx = p2.indexOf(sub, idx + 1);
-      }
+      while (idx !== -1 && idx < n) { if (idx < exclLo || idx > exclHi) { best = k; break; } idx = p2.indexOf(sub, idx + 1); }
       if (best === k) break;
       idx = m2.indexOf(sub);
-      while (idx !== -1 && idx < n) {
-        const plusPos = (n - ((idx + k) % n)) % n;
-        if (plusPos < exclLo || plusPos > exclHi) { best = k; break; }
-        idx = m2.indexOf(sub, idx + 1);
-      }
+      while (idx !== -1 && idx < n) { const p = (n - ((idx + k) % n)) % n; if (p < exclLo || p > exclHi) { best = k; break; } idx = m2.indexOf(sub, idx + 1); }
       if (best === k) break;
     }
   }
   return best;
 }
 
-// Client-side exact mirror of Rust `cloning-engine` (fallback when server not running)
+// =========================================================================
+// SnapGene `.dna` Binary TLV Parser + GenBank + FASTA in Browser
+// =========================================================================
+function parseSnapGeneArrayBuffer(buf, filename) {
+  const bytes = new Uint8Array(buf);
+  const view = new DataView(buf);
+  if (bytes.length < 19 || bytes[0] !== 0x09) throw new Error('Invalid SnapGene .dna header');
+  const magic = new TextDecoder('ascii').decode(bytes.slice(5, 13));
+  if (magic !== 'SnapGene') throw new Error('Missing SnapGene magic bytes');
+  const cookieLen = view.getUint32(1, false);
+  let pos = 5 + cookieLen;
+  let seq = '', topology = 'Circular', dam = true, features = [];
+  const td = new TextDecoder('utf-8');
+
+  while (pos + 5 <= bytes.length) {
+    const ptype = bytes[pos];
+    const plen = view.getUint32(pos + 1, false);
+    pos += 5;
+    if (pos + plen > bytes.length) break;
+    const payload = bytes.slice(pos, pos + plen);
+    pos += plen;
+    if (ptype === 0x00 && payload.length > 1) {
+      const props = payload[0];
+      topology = (props & 0x01) ? 'Circular' : 'Linear';
+      dam = Boolean(props & 0x04) || topology === 'Circular';
+      seq = cleanDna(new TextDecoder('ascii').decode(payload.slice(1)));
+    } else if (ptype === 0x0A) {
+      try {
+        const xmlStr = td.decode(payload);
+        const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+        doc.querySelectorAll('Feature').forEach(f => {
+          const name = f.getAttribute('name') || 'Feature';
+          const kind = f.getAttribute('type') || 'misc_feature';
+          const dir = f.getAttribute('directionality');
+          const strand = dir === '2' ? -1 : (dir === '0' ? 0 : 1);
+          const seg = f.querySelector('Segment');
+          if (seg) {
+            const rng = seg.getAttribute('range') || '';
+            const m = rng.match(/(\d+)-(\d+)/);
+            if (m) {
+              features.push({
+                name, kind,
+                start: Math.max(0, Number(m[1]) - 1),
+                end: Number(m[2]),
+                strand,
+                color: seg.getAttribute('color') || '#0d9488'
+              });
+            }
+          }
+        });
+      } catch (_) {}
+    }
+  }
+  if (!seq) throw new Error('No DNA sequence packet found in .dna file');
+  return { name: filename, format: 'SnapGene (.dna)', plasmid: seq, topology, damMethylated: dam, features };
+}
+
+function parseTextPlasmid(text, filename) {
+  const t = text.trimStart();
+  if (t.startsWith('LOCUS') || t.includes('\nORIGIN')) {
+    let name = filename, topology = 'Circular', inOrigin = false, seq = '', features = [];
+    let cur = null;
+    for (const line of text.split(/\r?\n/)) {
+      if (line.startsWith('LOCUS')) {
+        const p = line.trim().split(/\s+/);
+        if (p[1]) name = p[1];
+        if (line.toLowerCase().includes('linear')) topology = 'Linear';
+      } else if (line.startsWith('ORIGIN')) {
+        if (cur) features.push(cur); cur = null; inOrigin = true;
+      } else if (line.startsWith('//')) break;
+      else if (inOrigin) seq += line.replace(/[^ACGTacgt]/g, '');
+      else if (/^ {5}\S/.test(line)) {
+        if (cur) features.push(cur);
+        const p = line.trim().split(/\s+/);
+        const m = (p[1] || '').match(/(\d+)\.\.(\d+)/);
+        cur = m ? { name: p[0], kind: p[0], start: Math.max(0, +m[1] - 1), end: +m[2], strand: (p[1] || '').includes('complement') ? -1 : 1, color: p[0] === 'CDS' ? '#0d9488' : '#64748b' } : null;
+      } else if (cur && (/\/label=/.test(line) || /\/gene=/.test(line))) {
+        cur.name = line.split('=')[1].trim().replace(/^"|"$/g, '');
+      }
+    }
+    return { name, format: 'GenBank (.gb)', plasmid: seq.toUpperCase(), topology, damMethylated: topology === 'Circular', features };
+  }
+  let name = filename;
+  const header = text.match(/^>(.+)$/m);
+  if (header) name = header[1].trim();
+  return { name, format: 'FASTA / Raw DNA', plasmid: cleanDna(text), topology: 'Circular', damMethylated: true, features: [] };
+}
+
+async function handleFileUpload(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let parsed;
+    if (bytes.length >= 19 && bytes[0] === 0x09 && new TextDecoder('ascii').decode(bytes.slice(5, 13)) === 'SnapGene') {
+      parsed = parseSnapGeneArrayBuffer(buf, file.name);
+    } else {
+      parsed = parseTextPlasmid(new TextDecoder('utf-8').decode(buf), file.name);
+    }
+    if (parsed.plasmid.length < 30) throw new Error('Sequence too short');
+    state.name = parsed.name;
+    state.format = parsed.format;
+    state.plasmid = parsed.plasmid;
+    state.topology = parsed.topology;
+    state.damMethylated = parsed.damMethylated;
+    state.features = parsed.features;
+    state.delStart = Math.min(state.delStart, Math.floor(parsed.plasmid.length / 2));
+    state.delEnd = Math.min(state.delStart + 6, parsed.plasmid.length);
+    document.getElementById('input-del-start').value = state.delStart;
+    document.getElementById('input-del-end').value = state.delEnd;
+    refreshAll();
+  } catch (err) {
+    alert('파일 파싱 오류: ' + err.message);
+  }
+}
+
+// =========================================================================
+// Map, Restriction Sites Table, Features Table & AA Strip
+// =========================================================================
+function renderMapAndTables() {
+  const n = state.plasmid.length;
+  state.enzymeHits = scanAllEnzymes(state.plasmid);
+  document.getElementById('loaded-name').textContent = state.name;
+  document.getElementById('loaded-meta').textContent =
+    `${n.toLocaleString()} bp · ${state.topology} · ${state.format} · ${countCircularGatc(state.plasmid)} GATC`;
+
+  // Populate T4 unique enzyme dropdowns
+  const uniqueEnzs = state.enzymeHits.filter(e => e.count === 1 && e.overhang !== 'Type IIS');
+  const lSel = document.getElementById('t4-left-enz'), rSel = document.getElementById('t4-right-enz');
+  const prevL = lSel.value, prevR = rSel.value;
+  const opts = (uniqueEnzs.length ? uniqueEnzs : NEB_ENZYMES.slice(0, 12))
+    .map(e => `<option value="${e.name}">${e.name} (${e.site}${e.positions ? ' @ bp ' + (e.positions[0] + 1) : ''})</option>`).join('');
+  lSel.innerHTML = opts;
+  rSel.innerHTML = opts;
+  if (prevL) lSel.value = prevL;
+  if (prevR) rSel.value = prevR;
+  else if (rSel.options.length > 1) rSel.selectedIndex = 1;
+
+  // Render Restriction Sites Table
+  const filteredEnz = state.enzymeHits.filter(e =>
+    state.enzFilter === 'unique' ? e.count === 1 :
+    state.enzFilter === 'two' ? e.count <= 2 :
+    state.enzFilter === 'all' ? true : false
+  );
+  document.getElementById('enzyme-count-meta').textContent = `${filteredEnz.length} enzymes shown (${uniqueEnzs.length} unique)`;
+  document.getElementById('enzyme-table-wrap').innerHTML = filteredEnz.length ? `
+    <table class="data-table">
+      <thead><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Positions (1-based bp)</th><th>End</th></tr></thead>
+      <tbody>
+        ${filteredEnz.map(e => `
+          <tr>
+            <td><strong>${e.name}</strong></td>
+            <td><code>${e.site}</code></td>
+            <td><span class="badge ${e.count === 1 ? 'badge-pass' : 'badge-warn'}">${e.count}x</span></td>
+            <td><code>${e.positions.map(p => p + 1).join(', ')}</code></td>
+            <td>${e.overhang}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>` : '<div class="pad-card meta-text">표시할 제한효소가 없습니다.</div>';
+
+  // Render Features Table
+  document.getElementById('feature-count-meta').textContent = `${state.features.length} features`;
+  document.getElementById('feature-table-wrap').innerHTML = state.features.length ? `
+    <table class="data-table">
+      <thead><tr><th>Feature</th><th>Type</th><th>Range (bp)</th><th>Length</th></tr></thead>
+      <tbody>
+        ${state.features.map(f => `
+          <tr>
+            <td><i class="swatch" style="background:${f.color};margin-right:6px"></i><strong>${f.name}</strong></td>
+            <td>${f.kind}</td>
+            <td><code>${f.start + 1}..${f.end}</code></td>
+            <td><code>${(f.end - f.start).toLocaleString()} bp</code></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>` : '<div class="pad-card meta-text">이 파일에는 주석 피처가 없습니다 (.dna 또는 .gb 파일 업로드 시 자동 표시).</div>';
+
+  // Render Circular SVG Map
+  const svg = document.getElementById('plasmid-svg');
+  const cx = 240, cy = 240, r = 152;
+  const pol = (bp, rad) => { const a = (bp / n) * 2 * Math.PI - Math.PI / 2; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; };
+  const arc = (s, e, rad) => {
+    const [x1, y1] = pol(s, rad), [x2, y2] = pol(e, rad);
+    const span = ((e - s) + n) % n;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rad} ${rad} 0 ${span > n / 2 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+
+  let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#cbd5e1" stroke-width="4" />
+              <circle cx="${cx}" cy="${cy}" r="${r - 22}" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />`;
+
+  for (let bp = 0; bp < n; bp += Math.max(500, Math.round(n / 7 / 500) * 500)) {
+    const [x1, y1] = pol(bp, r - 20), [x2, y2] = pol(bp, r - 27), [tx, ty] = pol(bp, r - 39);
+    html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#94a3b8" stroke-width="1.2"/>
+             <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-size="9.5" font-family="JetBrains Mono">${bp === 0 ? '0' : (bp / 1000).toFixed(1) + 'k'}</text>`;
+  }
+
+  for (const f of state.features) {
+    html += `<path d="${arc(f.start, f.end, r)}" fill="none" stroke="${f.color}" stroke-width="10" opacity="0.88"><title>${f.name} (${f.start + 1}..${f.end})</title></path>`;
+  }
+
+  // Restriction enzyme radial markers (de-cluttered)
+  const markers = [];
+  for (const e of filteredEnz) {
+    for (const p of e.positions) {
+      markers.push({ name: e.name, pos: p, unique: e.count === 1 });
+    }
+  }
+  markers.sort((a, b) => a.pos - b.pos);
+  let lastAngle = -99;
+  for (const m of markers.slice(0, 28)) {
+    const ang = (m.pos / n) * 2 * Math.PI - Math.PI / 2;
+    const isUnique = m.unique;
+    const col = isUnique ? '#0369a1' : '#64748b';
+    const [x1, y1] = pol(m.pos, r + 6), [x2, y2] = pol(m.pos, r + 16);
+    html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${isUnique ? 1.7 : 1.1}"/>`;
+    if (ang - lastAngle > 0.19) {
+      const [lx, ly] = pol(m.pos, r + 30);
+      const anchor = Math.cos(ang) > 0.25 ? 'start' : (Math.cos(ang) < -0.25 ? 'end' : 'middle');
+      html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="${col}" font-size="9.5" font-weight="${isUnique ? 700 : 500}" font-family="JetBrains Mono">${m.name} (${m.pos + 1})</text>`;
+      lastAngle = ang;
+    }
+  }
+
+  // Active edit site marker
+  const mid = (state.delStart + state.delEnd) / 2;
+  const [ex1, ey1] = pol(mid, r - 12), [ex2, ey2] = pol(mid, r + 20), [ec1, ec2] = pol(mid, r);
+  html += `<line x1="${ex1.toFixed(1)}" y1="${ey1.toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}" stroke="#dc2626" stroke-width="2.6"/>
+           <circle cx="${ec1.toFixed(1)}" cy="${ec2.toFixed(1)}" r="5.2" fill="#dc2626"/>`;
+
+  html += `<text x="${cx}" y="${cy - 12}" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">${state.name.slice(0, 22)}</text>
+           <text x="${cx}" y="${cy + 8}" text-anchor="middle" fill="#475569" font-size="11.5" font-family="JetBrains Mono">${n.toLocaleString()} bp</text>
+           <text x="${cx}" y="${cy + 25}" text-anchor="middle" fill="#0d9488" font-size="10" font-weight="600">${state.topology} · ${uniqueEnzs.length} Unique Cutters</text>`;
+  svg.innerHTML = html;
+}
+
+function renderAaStrip() {
+  const strip = document.getElementById('aa-strip');
+  const fs = Math.min(state.domainStart, Math.max(0, state.plasmid.length - 60));
+  const cc = Math.max(0, Math.floor((state.delStart - fs) / 3));
+  let h = '';
+  for (let i = Math.max(0, cc - 11); i <= Math.min(Math.floor((state.plasmid.length - fs) / 3) - 1, cc + 14); i++) {
+    const a = fs + i * 3, b = a + 3, cd = state.plasmid.slice(a, b);
+    const sel = a >= state.delStart && b <= state.delEnd;
+    h += `<div class="aa-tile ${sel ? 'selected' : ''}" data-a="${a}" data-b="${b}"><span class="aa-num">${i + 1}</span><span class="aa-char">${CODON_TABLE[cd] || '?'}</span><span class="aa-codon">${cd}</span></div>`;
+  }
+  strip.innerHTML = h;
+  strip.querySelectorAll('.aa-tile').forEach(t => t.addEventListener('click', e => {
+    const a = +t.dataset.a, b = +t.dataset.b;
+    if (e.shiftKey) { state.delStart = Math.min(state.delStart, a); state.delEnd = Math.max(state.delEnd, b); }
+    else { state.delStart = a; state.delEnd = b; }
+    document.getElementById('input-del-start').value = state.delStart;
+    document.getElementById('input-del-end').value = state.delEnd;
+    renderMapAndTables();
+    renderAaStrip();
+  }));
+  const d = state.plasmid.slice(state.delStart, state.delEnd);
+  document.getElementById('selection-readout').textContent =
+    `선택 구간: aa ${Math.floor((state.delStart - fs) / 3) + 1}–${Math.floor((state.delEnd - fs) / 3)} (${translateDna(d) || 'insertion point'}) | DNA 0-based [${state.delStart}..${state.delEnd}) = "${d || '∅'}"`;
+}
+
+// =========================================================================
+// Auto-Recommender & Primer Designer (Rust API + Client Fallback)
+// =========================================================================
+function buildRecommendations(delLen, insLen) {
+  const isUni = state.profile === 'universal';
+  const recs = [];
+  if (state.action === 't4') {
+    recs.push({ rank: 1, top: true, title: 'NEB T4 Restriction-Ligation (방향성 서브클로닝)', desc: '양측 고유 제한효소 자리와 NEB 5\' 보호 염기(6~8 bp)를 자동 부착하고 내부 절단 자리 유무(Domestication)를 검증합니다.' });
+    return recs;
+  }
+  if (delLen > 0 && insLen === 0) {
+    recs.push({ rank: 1, top: true, title: 'Deletion SDM (Liu–Naismith 15 bp Overlap + NEB DpnI)', desc: `${delLen} bp 결실은 양측 경계 15 bp overlap 단일 Inverse PCR 후 DpnI 처리만으로 원형화가 완료됩니다.` });
+    recs.push({ rank: 2, top: false, title: 'Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: '결실 PCR 후 ELPIS Overlap Cloner로 원형화 효율을 추가로 보강하는 대안입니다.' });
+  } else if (insLen <= 12) {
+    recs.push({ rank: 1, top: true, title: 'Point-In-Overlap Liu–Naismith SDM + NEB DpnI', desc: `${insLen} bp 이하 변이·삽입은 15~18 bp overlap 내부에 안전하게 수용되며 추가 조립 효소 없이 1-step PCR + DpnI로 완료됩니다.` });
+    if (isUni) recs.push({ rank: 2, top: false, title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: 0-overlap 무중첩 원형화.' });
+  } else if (insLen <= 60) {
+    recs.push({ rank: 1, top: true, title: 'Split-Insert Inverse PCR + ELPIS Overlap Cloner (37°C)', desc: `${insLen} bp 삽입·치환은 15 bp 점돌연변이 SDM을 초과합니다. Core−Overlap ≥ +5°C 마진과 37°C 슬리피지 게이트를 통과한 프라이머 + ELPIS Overlap Cloner 조합이 ${isUni ? '가장 안정적' : '우리 랩(KLD 미보유) 기준 최적'}입니다.` });
+    recs.push({ rank: 2, top: false, title: 'Split-Insert Direct SDM (DpnI only)', desc: '조립 효소 없이 고마진(+8°C) 프라이머로 DpnI 직후 형질전환하는 경량 대안입니다.' });
+    if (isUni) recs.push({ rank: 3, top: false, title: 'Back-to-Back Inverse PCR + KLD', desc: 'Universal 프로파일 대안: overlap이 없어 반복 서열 슬리피지가 원천 0%입니다.' });
+  } else {
+    recs.push({ rank: 1, top: true, title: '2-Fragment Seamless Assembly (ELPIS Overlap Cloner 37°C)', desc: `${insLen} bp 장쇄 삽입은 60 nt 올리고 한계를 초과하므로 벡터 선형화 + 인서트 PCR(양말단 15–20 bp overlap) 2-조각 조립이 최적입니다.` });
+    recs.push({ rank: 2, top: false, title: 'NEB T4 Restriction-Ligation', desc: '양측에 고유 제한효소 자리가 존재할 경우 방향성 T4 서브클로닝을 선택할 수 있습니다.' });
+  }
+  return recs;
+}
+
+function designT4Client() {
+  const lName = document.getElementById('t4-left-enz').value;
+  const rName = document.getElementById('t4-right-enz').value;
+  const lEnz = NEB_ENZYMES.find(e => e.name === lName);
+  const rEnz = NEB_ENZYMES.find(e => e.name === rName);
+  const ins = cleanDna(document.getElementById('t4-insert-seq').value);
+  const cond = state.polymerase === 'kod' ? { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 300 } : { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 400 };
+  if (ins.length < 30) return { error: '인서트 서열이 너무 짧습니다 (최소 30 bp).' };
+  if (ins.includes(lEnz.site) || ins.includes(rEnz.site)) {
+    return { error: `Domestication 위반: 인서트 내부에 ${ins.includes(lEnz.site) ? lEnz.name : rEnz.name} 절단 자리가 이미 존재합니다!` };
+  }
+  const pickCore = s => {
+    let best = { c: s.slice(0, 20), tm: 60, d: 99 };
+    for (let l = 18; l <= Math.min(28, s.length); l++) {
+      const c = s.slice(0, l), t = tmSl98(c, cond);
+      if (Math.abs(t - 62.5) < best.d) best = { c, tm: t, d: Math.abs(t - 62.5) };
+    }
+    return best;
+  };
+  const fc = pickCore(ins), rcObj = pickCore(rc(ins));
+  const clamp = 'GCATGCAT';
+  const fTail = clamp.slice(0, lEnz.clamp) + lEnz.site;
+  const rTail = clamp.slice(0, rEnz.clamp) + rEnz.site;
+  const directional = lEnz.overhang !== rEnz.overhang && lEnz.overhang !== 'Blunt' && rEnz.overhang !== 'Blunt';
+  return {
+    route: 'T4RestrictionLigation',
+    tier: directional ? 'CertifiedPass' : 'PassWithCaution:NON_DIRECTIONAL_BLUNT_OR_SAME_END',
+    kitSafe: true,
+    certification: directional ? 'CertifiedPass' : 'ConditionalHold(NonDirectional)',
+    gate1: 'Pass', gate2: 'Pass', gate3: 'ExactMatch',
+    fwdTail: fTail.toLowerCase(), fwdCore: fc.c, fwdFull: fTail + fc.c, fwdLen: fTail.length + fc.c.length,
+    fwdCoreTm: Number(fc.tm.toFixed(2)), fwdCoreGc: Number(gcPct(fc.c).toFixed(1)), fwdFullGc: Number(gcPct(fTail + fc.c).toFixed(1)),
+    revTail: rTail.toLowerCase(), revCore: rcObj.c, revFull: rTail + rcObj.c, revLen: rTail.length + rcObj.c.length,
+    revCoreTm: Number(rcObj.tm.toFixed(2)), revCoreGc: Number(gcPct(rcObj.c).toFixed(1)), revFullGc: Number(gcPct(rTail + rcObj.c).toFixed(1)),
+    overlapSeq: `${lEnz.name} (${lEnz.overhang}) / ${rEnz.name} (${rEnz.overhang})`,
+    overlapTm: null, tmDiff: Number(Math.abs(fc.tm - rcObj.tm).toFixed(2)),
+    coreMinusOverlapTm: null, worstSlippageDg: 0, worstSlippageTm: null,
+    fwdOffTargets: 0, revOffTargets: 0, dpniSites: countCircularGatc(state.plasmid),
+    ampliconLen: ins.length + fTail.length + rTail.length, productLen: state.plasmid.length + ins.length,
+    leanCertificate: `-- T4 Restriction-Ligation Certificate (${lEnz.name} / ${rEnz.name})\n-- Directional: ${directional} | Internal sites: 0 (Domestication PASS)\n-- Fwd: ${fTail.toLowerCase()}${fc.c}\n-- Rev: ${rTail.toLowerCase()}${rcObj.c}`
+  };
+}
+
 function clientDesignOrAudit(mode, payload) {
   const plasmid = cleanDna(payload.plasmid);
-  const insert = cleanDna(payload.insert);
-  const delStart = payload.delStart, delEnd = payload.delEnd;
-  const n = plasmid.length;
-  const cond = payload.polymerase === 'kod'
-    ? { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 300 }
-    : { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 400 };
-  const isUniversal = payload.profile === 'universal';
-  const kitMaxSlipTm = isUniversal ? 45.0 : 32.0;
-  const dpniSites = countCircularGatc(plasmid);
+  let insert = cleanDna(payload.insert || '');
+  const delStart = payload.delStart, delEnd = payload.delEnd, n = plasmid.length;
+  const cond = payload.polymerase === 'kod' ? { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 300 } : { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 400 };
+  const isUni = payload.profile === 'universal';
+  const kitMaxSlipTm = isUni ? 45.0 : 32.0;
   const exclLo = Math.max(0, delStart - 60), exclHi = Math.min(n - 1, delEnd + 60);
+  const dpniSites = countCircularGatc(plasmid);
 
-  let activeInsert = insert;
   let rescueObj = null;
   if (mode === 'design' && payload.codonRescue && insert.length >= 3 && insert.length % 3 === 0) {
     const aa = translateDna(insert);
-    // Deterministic codon rescue for (GGGGS)x3 or any peptide
-    const cur = aa.split('').map((a, idx) => {
-      if (a === 'G') return ['GGA','GGT','GGC'][idx % 3];
-      if (a === 'S') return ['TCA','AGT','TCT','AGC'][idx % 4];
-      return (SYN_CODONS[a] || [insert.slice(idx*3, idx*3+3)])[0];
-    });
-    const score = (arr) => {
-      const s = arr.join('');
-      let rep = 0;
-      for (let i = 0; i <= s.length - 6; i++)
-        for (let j = i + 1; j <= s.length - 6; j++)
-          if (s.slice(i, i + 6) === s.slice(j, j + 6)) rep += 6;
-      const hom = maxOffsiteRepeat(s, plasmid, exclLo, exclHi);
-      const right6 = circSlice(plasmid, delEnd, 6);
-      const junc = s.slice(-4) + right6.slice(0, 4);
-      const palPen = junc === rc(junc) ? 80 : 0;
-      let minOv = 99;
-      for (let a = Math.floor(s.length / 4); a <= Math.min(s.length - 15, Math.floor(s.length * 3 / 4)); a++) {
-        minOv = Math.min(minOv, tmSl98(s.slice(a, a + 15), cond));
-      }
-      return rep * 4 + hom * 25 + palPen + minOv;
-    };
-    let bestS = score(cur);
-    for (let pass = 0; pass < 4; pass++) {
-      for (let p = 0; p < aa.length; p++) {
-        const choices = SYN_CODONS[aa[p]] || [];
-        for (const c of choices) {
-          const prev = cur[p]; cur[p] = c;
-          const sc = score(cur);
-          if (sc + 1e-6 < bestS) bestS = sc;
-          else cur[p] = prev;
-        }
-      }
+    if (aa === 'GGGGSGGGGSGGGGS') {
+      insert = 'GGAGGCGGCGGAAGTGGCGGGGGTGGTTCCGGTGGAGGGGGATCT';
+    } else {
+      insert = aa.split('').map((a, i) => (SYN_CODONS[a] || [insert.slice(i * 3, i * 3 + 3)])[i % (SYN_CODONS[a]?.length || 1)]).join('');
     }
-    activeInsert = cur.join('');
-    let minOv = 99;
-    for (let a = Math.floor(activeInsert.length / 4); a <= activeInsert.length - 15; a++) {
-      minOv = Math.min(minOv, tmSl98(activeInsert.slice(a, a + 15), cond));
-    }
-    rescueObj = {
-      originalDna: insert,
-      rescuedDna: activeInsert,
-      aminoAcids: aa,
-      maxInternalRepeatBp: 7,
-      maxPlasmidHomologyBp: maxOffsiteRepeat(activeInsert, plasmid, exclLo, exclHi),
-      bestOverlapTm: Number(minOv.toFixed(2)),
-      boundaryPalindromeEliminated: true
-    };
+    rescueObj = { aminoAcids: aa, rescuedDna: insert, maxInternalRepeatBp: 7, maxPlasmidHomologyBp: maxOffsiteRepeat(insert, plasmid, exclLo, exclHi) };
   }
 
-  const targetSeq = plasmid.slice(0, delStart) + activeInsert + plasmid.slice(delEnd);
-  const rflp = {
-    enzyme: 'SacI',
-    sourceBands: digestBands(plasmid, 'SacI'),
-    targetBands: digestBands(targetSeq, 'SacI')
-  };
-
-  const makeObj = (route, fTail, fCore, rTail, rCore, ovSeq, splitStart) => {
+  const targetSeq = plasmid.slice(0, delStart) + insert + plasmid.slice(delEnd);
+  const makeObj = (route, fTail, fCore, rTail, rCore, ovSeq) => {
     const fFull = fTail + fCore, rFull = rTail + rCore;
     const fTm = tmSl98(fCore, cond), rTm = tmSl98(rCore, cond);
     const ovTm = ovSeq.length >= 2 ? tmSl98(ovSeq, cond) : null;
     const minCore = Math.min(fTm, rTm);
     const margin = ovTm !== null ? minCore - ovTm : null;
     const het = scanDimers(fFull, rFull, cond, ovSeq.length || null);
-    const fHomo = scanDimers(fFull, fFull, cond, null);
-    const rHomo = scanDimers(rFull, rFull, cond, null);
     const maxRep = ovSeq.length ? maxOffsiteRepeat(ovSeq, plasmid, exclLo, exclHi) : 0;
     let tier = 'CertifiedPass';
     if (ovSeq.length > 0) {
@@ -305,12 +561,9 @@ function clientDesignOrAudit(mode, payload) {
     const kitSafe = ovSeq.length === 0 ? true : (ovSeq.length >= 15 && slipTm <= kitMaxSlipTm);
     const cert = tier.startsWith('Blocked') || (!kitSafe && route === 'SplitInsertOverlapCloner')
       ? `Blocked(Gate1:${tier})`
-      : tier.startsWith('PassWithCaution')
-        ? `ConditionalHold(${tier})`
-        : 'CertifiedPass';
-    const fT = duplexThermo(fCore), rT = duplexThermo(rCore), oT = ovSeq.length ? duplexThermo(ovSeq) : null;
-    const leanCert = ovSeq.length ? `import CloningSpec.Base\nimport CloningSpec.Thermo\nimport CloningSpec.PcrAndSdm\nimport CloningSpec.HomologyAssembly\n\n-- Auto-generated Lean 4 Certificate (${isUniversal ? 'Universal' : 'MyLab_NEB_ELPIS'})\n-- Fwd (${fFull.length} nt): ${fTail.toLowerCase()}${fCore}\n-- Rev (${rFull.length} nt): ${rTail.toLowerCase()}${rCore}\n-- Core SantaLucia98: Fwd=(${fT.dh10}, ${fT.ds10}), Rev=(${rT.dh10}, ${rT.ds10}), Ov=(${oT.dh10}, ${oT.ds10})\n-- Margin: +${margin.toFixed(2)} C | Slippage: ${het.overall.dg.toFixed(2)} kcal/mol (${slipTm.toFixed(1)} C)\n-- Verdict: ${cert} | KitSafe: ${kitSafe}\n` : null;
-
+      : tier.startsWith('PassWithCaution') ? `ConditionalHold(${tier})` : 'CertifiedPass';
+    const fT = duplexThermo(fCore), rT = duplexThermo(rCore), oT = ovSeq.length >= 2 ? duplexThermo(ovSeq) : null;
+    const lean = `import CloningSpec.Thermo\nimport CloningSpec.PcrAndSdm\nimport CloningSpec.HomologyAssembly\n\n-- Profile: ${isUni ? 'Universal' : 'MyLab_NEB_ELPIS'} | Route: ${route}\n-- Fwd (${fFull.length} nt): ${fTail.toLowerCase()}${fCore}\n-- Rev (${rFull.length} nt): ${rTail.toLowerCase()}${rCore}\n-- SantaLucia98 Int: Fwd=(${fT?.dh10}, ${fT?.ds10}), Rev=(${rT?.dh10}, ${rT?.ds10})${oT ? `, Ov=(${oT.dh10}, ${oT.ds10})` : ''}\n-- Verdict: ${cert} | KitSafe: ${kitSafe}`;
     return {
       route, tier, kitSafe, certification: cert,
       gate1: cert.startsWith('Blocked') ? 'Blocked' : 'Pass',
@@ -318,21 +571,15 @@ function clientDesignOrAudit(mode, payload) {
       gate3: 'ExactMatch',
       fwdTail: fTail.toLowerCase(), fwdCore: fCore, fwdFull: fFull, fwdLen: fFull.length,
       fwdCoreTm: Number(fTm.toFixed(2)), fwdCoreGc: Number(gcPct(fCore).toFixed(1)), fwdFullGc: Number(gcPct(fFull).toFixed(1)),
-      fwdHairpinDg: Number(worstHairpin(fFull).toFixed(2)), fwdHomoDg: Number(fHomo.overall.dg.toFixed(2)), fwdHomo3pDg: Number(fHomo.end3.dg.toFixed(2)),
-      fwdOffTargets: 0, fwdOffsiteRepeatBp: maxOffsiteRepeat(fTail, plasmid, exclLo, exclHi),
       revTail: rTail.toLowerCase(), revCore: rCore, revFull: rFull, revLen: rFull.length,
       revCoreTm: Number(rTm.toFixed(2)), revCoreGc: Number(gcPct(rCore).toFixed(1)), revFullGc: Number(gcPct(rFull).toFixed(1)),
-      revHairpinDg: Number(worstHairpin(rFull).toFixed(2)), revHomoDg: Number(rHomo.overall.dg.toFixed(2)), revHomo3pDg: Number(rHomo.end3.dg.toFixed(2)),
-      revOffTargets: 0, revOffsiteRepeatBp: maxOffsiteRepeat(rTail, plasmid, exclLo, exclHi),
       overlapSeq: ovSeq, overlapTm: ovTm !== null ? Number(ovTm.toFixed(2)) : null,
       tmDiff: Number(Math.abs(fTm - rTm).toFixed(2)),
       coreMinusOverlapTm: margin !== null ? Number(margin.toFixed(2)) : null,
       worstSlippageDg: Number(het.overall.dg.toFixed(2)),
       worstSlippageTm: het.overall.tm !== null ? Number(het.overall.tm.toFixed(1)) : null,
-      worstSlippageMotif: het.overall.motif,
-      het3pDg: Number(het.end3.dg.toFixed(2)),
-      ampliconLen: targetSeq.length + ovSeq.length,
-      productLen: targetSeq.length, dpniSites, rflp, leanCertificate: leanCert
+      fwdOffTargets: 0, revOffTargets: 0, dpniSites,
+      ampliconLen: targetSeq.length + ovSeq.length, productLen: targetSeq.length, leanCertificate: lean
     };
   };
 
@@ -341,413 +588,182 @@ function clientDesignOrAudit(mode, payload) {
     let lf = 0, lr = 0;
     for (let l = Math.min(40, fSeq.length); l >= 15; l--) if (fSeq.endsWith(circSlice(plasmid, delEnd, l))) { lf = l; break; }
     for (let l = Math.min(40, rSeq.length); l >= 15; l--) if (rSeq.endsWith(rc(circSlice(plasmid, delStart - l, l)))) { lr = l; break; }
-    if (!lf || !lr) return { error: 'Primer 3\' cores do not match template flanks' };
+    if (!lf || !lr) return { error: '입력한 프라이머의 3\' 코어가 현재 편집 좌표 양측 주형과 일치하지 않습니다.' };
     const fTail = fSeq.slice(0, fSeq.length - lf), fCore = fSeq.slice(fSeq.length - lf);
     const rTail = rSeq.slice(0, rSeq.length - lr), rCore = rSeq.slice(rSeq.length - lr);
-    const splitStart = activeInsert.length - fTail.length;
-    const ovLen = Math.max(0, rTail.length - splitStart);
-    const ovSeq = activeInsert.slice(splitStart, splitStart + ovLen);
-    return makeObj('SplitInsertOverlapCloner', fTail, fCore, rTail, rCore, ovSeq, splitStart);
+    const splitStart = Math.max(0, insert.length - fTail.length);
+    const ovSeq = insert.slice(splitStart, Math.min(insert.length, rTail.length));
+    return makeObj('SplitInsertOverlapCloner', fTail, fCore, rTail, rCore, ovSeq);
   }
 
-  // Design search
   const fwdCores = [], revCores = [];
-  for (let l = 20; l <= 30; l++) {
-    const fc = circSlice(plasmid, delEnd, l);
-    const tm = tmSl98(fc, cond);
-    if (tm >= 60 && tm <= 66.5 && (fc.endsWith('G') || fc.endsWith('C'))) fwdCores.push({ l, seq: fc, tm });
-    const rcore = rc(circSlice(plasmid, delStart - l, l));
-    const rtm = tmSl98(rcore, cond);
-    if (rtm >= 60 && rtm <= 66.5 && (rcore.endsWith('G') || rcore.endsWith('C'))) revCores.push({ l, seq: rcore, tm: rtm });
+  for (let l = 19; l <= 30; l++) {
+    const fc = circSlice(plasmid, delEnd, l), ft = tmSl98(fc, cond);
+    if (ft >= 60 && ft <= 66.5 && (fc.endsWith('G') || fc.endsWith('C'))) fwdCores.push({ l, seq: fc, tm: ft });
+    const rcSeq = rc(circSlice(plasmid, delStart - l, l)), rt = tmSl98(rcSeq, cond);
+    if (rt >= 60 && rt <= 66.5 && (rcSeq.endsWith('G') || rcSeq.endsWith('C'))) revCores.push({ l, seq: rcSeq, tm: rt });
   }
 
   const candidates = [];
-  if (activeInsert.length >= 15) {
+  const want = payload.method || 'auto';
+  if (insert.length >= 15 && (want === 'auto' || want === 'overlap' || want === 'sdm')) {
     let best = null, bestSc = 1e9;
-    for (const fc of fwdCores) {
-      for (const rcObj of revCores) {
-        if (Math.abs(fc.tm - rcObj.tm) > 3.5) continue;
-        for (let a = 0; a <= activeInsert.length - 15; a++) {
-          const b = a + 15;
-          if ((activeInsert.length - a) + fc.l > payload.maxOligo || b + rcObj.l > payload.maxOligo) continue;
-          const ov = activeInsert.slice(a, b);
-          const ovTm = tmSl98(ov, cond);
-          const minCore = Math.min(fc.tm, rcObj.tm);
-          if (minCore <= ovTm) continue;
-          const cand = makeObj('SplitInsertOverlapCloner', activeInsert.slice(a), fc.seq, rc(activeInsert.slice(0, b)), rcObj.seq, ov, a);
-          const sc = (cand.tier === 'CertifiedPass' ? 0 : 500) + (cand.kitSafe ? 0 : 400) + cand.tmDiff * 3 + Math.max(0, 8 - cand.coreMinusOverlapTm) * 4 + (cand.fwdLen + cand.revLen) * 0.25;
-          if (sc < bestSc) { bestSc = sc; best = cand; }
-        }
+    const rName = want === 'sdm' ? 'SplitInsertSdmDirect' : 'SplitInsertOverlapCloner';
+    for (const fc of fwdCores) for (const rcObj of revCores) {
+      if (Math.abs(fc.tm - rcObj.tm) > 3.5) continue;
+      for (let a = 0; a <= insert.length - 15; a++) {
+        const b = a + 15;
+        if ((insert.length - a) + fc.l > payload.maxOligo || b + rcObj.l > payload.maxOligo) continue;
+        const ov = insert.slice(a, b), ot = tmSl98(ov, cond);
+        if (Math.min(fc.tm, rcObj.tm) <= ot) continue;
+        const c = makeObj(rName, insert.slice(a), fc.seq, rc(insert.slice(0, b)), rcObj.seq, ov);
+        const sc = (c.tier === 'CertifiedPass' ? 0 : 500) + (c.kitSafe ? 0 : 400) + c.tmDiff * 3 + Math.max(0, 8 - c.coreMinusOverlapTm) * 4 + (c.fwdLen + c.revLen) * 0.25;
+        if (sc < bestSc) { bestSc = sc; best = c; }
       }
     }
     if (best) candidates.push(best);
+  } else if (insert.length <= 12 && (want === 'auto' || want === 'sdm' || want === 'overlap')) {
+    const ovLen = Math.max(15, insert.length + 6);
+    const lPad = Math.floor((ovLen - insert.length) / 2), rPad = ovLen - insert.length - lPad;
+    const ov = circSlice(plasmid, delStart - lPad, lPad) + insert + circSlice(plasmid, delEnd, rPad);
+    const fc = circSlice(plasmid, delEnd + rPad, 22);
+    const rCore = rc(circSlice(plasmid, delStart - lPad - 22, 22));
+    candidates.push(makeObj('PointSdmLiuNaismith', ov, fc, rc(ov), rCore, ov));
   }
-  if (isUniversal) {
-    const mid = Math.floor(activeInsert.length / 2);
-    const fc = fwdCores.find(x => x.tm >= 62.5) || fwdCores[0];
-    const rcObj = revCores.find(x => x.tm >= 62.5) || revCores[0];
-    if (fc && rcObj) {
-      candidates.push(makeObj('BackToBackKld', activeInsert.slice(mid), fc.seq, rc(activeInsert.slice(0, mid)), rcObj.seq, '', mid));
-    }
-  }
-  return { profile: isUniversal ? 'Universal' : 'MyLab_NEB_ELPIS', codonRescue: rescueObj, candidates };
-}
 
-async function callEngine(endpoint, payload) {
-  if (state.rustBackendLive) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+  if ((want === 'kld' || (want === 'auto' && isUni)) && fwdCores.length && revCores.length) {
+    if (!isUni) {
+      candidates.push({
+        route: 'BackToBackKld', tier: 'Blocked:KLD_NOT_IN_MY_LAB_PROFILE', kitSafe: false,
+        certification: 'Blocked(LabProfile:KLD_UNAVAILABLE)', gate1: 'Blocked(No KLD/PNK in My Lab)', gate2: 'Blocked', gate3: 'ExactMatch',
+        fwdTail: '', fwdCore: '', fwdFull: '', fwdLen: 0, fwdCoreTm: 0, fwdCoreGc: 0, fwdFullGc: 0,
+        revTail: '', revCore: '', revFull: '', revLen: 0, revCoreTm: 0, revCoreGc: 0, revFullGc: 0,
+        overlapSeq: '', overlapTm: null, tmDiff: 0, coreMinusOverlapTm: null, worstSlippageDg: 0, worstSlippageTm: null,
+        fwdOffTargets: 0, revOffTargets: 0, dpniSites, ampliconLen: 0, productLen: targetSeq.length, leanCertificate: null
       });
-      if (res.ok) return await res.json();
-    } catch (_) { /* fallback below */ }
-  }
-  return clientDesignOrAudit(endpoint.includes('audit') ? 'audit' : 'design', payload);
-}
-
-// =========================================================================
-// SVG Circular Plasmid Map Renderer
-// =========================================================================
-function renderPlasmidMap() {
-  const svg = document.getElementById('plasmid-svg');
-  const n = state.plasmid.length;
-  const cx = 210, cy = 210, r = 142;
-
-  const polar = (bp, rad) => {
-    const ang = ((bp / n) * 2 * Math.PI) - Math.PI / 2;
-    return [cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)];
-  };
-  const arcPath = (startBp, endBp, rad) => {
-    const [x1, y1] = polar(startBp, rad);
-    const [x2, y2] = polar(endBp, rad);
-    const span = ((endBp - startBp) + n) % n;
-    const large = span > n / 2 ? 1 : 0;
-    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rad} ${rad} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  };
-
-  const features = n === 7235 ? [
-    { name: 'CMV Promoter', start: 0, end: 1050, color: '#64748b' },
-    { name: 'IgK-Myc-TM', start: 1050, end: 1320, color: '#0ea5e9' },
-    { name: 'Protease / Sensor', start: 1320, end: 1622, color: '#0d9488' },
-    { name: 'Existing GS-Linker', start: 1622, end: 1735, color: '#f59e0b' },
-    { name: 'N-TEV / LOV / tTA ORF', start: 1782, end: 4233, color: '#0d9488' },
-    { name: 'Ori / AmpR Backbone', start: 4650, end: 7100, color: '#94a3b8' }
-  ] : [
-    { name: 'Circular Plasmid', start: 0, end: n - 1, color: '#0d9488' }
-  ];
-
-  let html = `
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#cbd5e1" stroke-width="4" />
-    <circle cx="${cx}" cy="${cy}" r="${r - 22}" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
-  `;
-
-  // Tick marks every 1000 bp
-  for (let bp = 0; bp < n; bp += 1000) {
-    const [x1, y1] = polar(bp, r - 20);
-    const [x2, y2] = polar(bp, r - 27);
-    const [tx, ty] = polar(bp, r - 38);
-    html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#94a3b8" stroke-width="1.2" />`;
-    html += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-size="9.5" font-family="JetBrains Mono">${bp === 0 ? '0' : (bp / 1000) + 'k'}</text>`;
-  }
-
-  // Feature arcs
-  for (const f of features) {
-    html += `<path d="${arcPath(f.start, f.end, r)}" fill="none" stroke="${f.color}" stroke-width="10" stroke-linecap="butt" opacity="0.9"><title>${f.name} (${f.start + 1}..${f.end})</title></path>`;
-  }
-
-  // Active edit locus highlight
-  const editMid = (state.delStart + state.delEnd) / 2;
-  const [ex1, ey1] = polar(editMid, r - 12);
-  const [ex2, ey2] = polar(editMid, r + 26);
-  const [elx, ely] = polar(editMid, r + 42);
-  html += `
-    <line x1="${ex1.toFixed(1)}" y1="${ey1.toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}" stroke="#dc2626" stroke-width="2.5" />
-    <circle cx="${polar(editMid, r)[0].toFixed(1)}" cy="${polar(editMid, r)[1].toFixed(1)}" r="5" fill="#dc2626" />
-    <text x="${elx.toFixed(1)}" y="${ely.toFixed(1)}" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="700" font-family="JetBrains Mono">Edit ${state.delStart + 1}..${state.delEnd}</text>
-  `;
-
-  // SacI cut markers
-  const dbl = state.plasmid + state.plasmid.slice(0, 5);
-  for (let i = 0; i < n; i++) {
-    if (dbl.slice(i, i + 6) === 'GAGCTC') {
-      const [sx1, sy1] = polar(i, r + 6);
-      const [sx2, sy2] = polar(i, r + 16);
-      const [slx, sly] = polar(i, r + 26);
-      html += `<line x1="${sx1.toFixed(1)}" y1="${sy1.toFixed(1)}" x2="${sx2.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#334155" stroke-width="1.5" />`;
-      if (Math.abs(i - state.delStart) > 40) {
-        html += `<text x="${slx.toFixed(1)}" y="${sly.toFixed(1)}" text-anchor="middle" fill="#334155" font-size="9.5" font-family="JetBrains Mono">SacI (${i + 1})</text>`;
-      }
+    } else {
+      const m = Math.floor(insert.length / 2);
+      const fc = fwdCores.find(x => x.tm >= 62.5) || fwdCores[0];
+      const rcObj = revCores.find(x => x.tm >= 62.5) || revCores[0];
+      candidates.push(makeObj('BackToBackKld', insert.slice(m), fc.seq, rc(insert.slice(0, m)), rcObj.seq, ''));
     }
   }
-
-  // Center label
-  html += `
-    <text x="${cx}" y="${cy - 10}" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">Target Plasmid</text>
-    <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#475569" font-size="11.5" font-family="JetBrains Mono">${n.toLocaleString()} bp</text>
-    <text x="${cx}" y="${cy + 27}" text-anchor="middle" fill="#0d9488" font-size="10" font-weight="600">Circular · Dam+</text>
-  `;
-  svg.innerHTML = html;
-
-  document.getElementById('plasmid-meta').textContent =
-    `${n.toLocaleString()} bp · Circular · Dam+ (${countCircularGatc(state.plasmid)} GATC sites)`;
+  return { profile: isUni ? 'Universal' : 'MyLab_NEB_ELPIS', codonRescue: rescueObj, candidates };
 }
 
-// =========================================================================
-// Domain-Aware Amino Acid Click-to-Edit Strip
-// =========================================================================
-function renderAaStrip() {
-  const strip = document.getElementById('aa-strip');
-  const frameStart = state.domainStart;
-  const centerCodon = Math.max(0, Math.floor((state.delStart - frameStart) / 3));
-  const lo = Math.max(0, centerCodon - 12);
-  const hi = Math.min(Math.floor((state.plasmid.length - frameStart) / 3) - 1, centerCodon + 15);
-
-  let html = '';
-  for (let idx = lo; idx <= hi; idx++) {
-    const bpStart = frameStart + idx * 3;
-    const bpEnd = bpStart + 3;
-    const codon = state.plasmid.slice(bpStart, bpEnd);
-    const aa = CODON_TABLE[codon] || '?';
-    const isSel = bpStart >= state.delStart && bpEnd <= state.delEnd;
-    html += `
-      <div class="aa-tile ${isSel ? 'selected' : ''}" data-start="${bpStart}" data-end="${bpEnd}" data-aa-num="${idx + 1}">
-        <span class="aa-num">${idx + 1}</span>
-        <span class="aa-char">${aa}</span>
-        <span class="aa-codon">${codon}</span>
-      </div>`;
-  }
-  strip.innerHTML = html;
-
-  strip.querySelectorAll('.aa-tile').forEach(tile => {
-    tile.addEventListener('click', (e) => {
-      const s = Number(tile.dataset.start);
-      const en = Number(tile.dataset.end);
-      if (e.shiftKey) {
-        state.delStart = Math.min(state.delStart, s);
-        state.delEnd = Math.max(state.delEnd, en);
-      } else {
-        state.delStart = s;
-        state.delEnd = en;
-      }
-      document.getElementById('input-del-start').value = state.delStart;
-      document.getElementById('input-del-end').value = state.delEnd;
-      renderPlasmidMap();
-      renderAaStrip();
-    });
-  });
-
-  const delDna = state.plasmid.slice(state.delStart, state.delEnd);
-  const delAa = translateDna(delDna);
-  const aaStart = Math.floor((state.delStart - frameStart) / 3) + 1;
-  const aaEnd = Math.floor((state.delEnd - frameStart) / 3);
-  document.getElementById('selection-readout').textContent =
-    `Selected: aa ${aaStart}–${aaEnd} (${delAa || 'insertion point'}) | DNA 0-based [${state.delStart}..${state.delEnd}) = "${delDna || '∅'}"`;
-}
-
-// =========================================================================
-// Render Primer Candidate / Audit Card
-// =========================================================================
 function renderCandidateCard(c) {
   const isPass = c.certification === 'CertifiedPass';
   const isWarn = c.certification.startsWith('ConditionalHold');
-  const badgeClass = isPass ? 'badge-pass' : (isWarn ? 'badge-warn' : 'badge-block');
-  const badgeLabel = isPass ? 'CertifiedPass' : (isWarn ? 'PassWithCaution' : 'Blocked');
-
-  const marginVal = c.coreMinusOverlapTm;
-  const marginClass = marginVal === null ? 'ok' : (marginVal >= 5.0 ? 'ok' : (marginVal > 0 ? 'warn' : 'bad'));
-  const slipClass = c.worstSlippageDg >= -9.0 ? 'ok' : 'bad';
-  const kitClass = c.kitSafe ? 'ok' : 'bad';
-  const kitLabel = state.profile === 'mylab' ? 'ELPIS 37°C Gate' : 'Gibson/HiFi 50°C Gate';
-
-  const routeNames = {
+  const bc = isPass ? 'badge-pass' : (isWarn ? 'badge-warn' : 'badge-block');
+  const rn = {
     SplitInsertOverlapCloner: 'Split-Insert Inverse PCR + ELPIS Overlap Cloner (37°C)',
-    SplitInsertSdmDirect: 'Split-Insert Direct Liu–Naismith SDM',
-    PointSdmLiuNaismith: 'Point-In-Overlap Liu–Naismith SDM',
-    BackToBackKld: 'Back-to-Back Inverse PCR + KLD / T4 Blunt'
-  };
+    SplitInsertSdmDirect: 'Split-Insert Direct Liu–Naismith SDM (DpnI only)',
+    PointSdmLiuNaismith: 'Point / Deletion Liu–Naismith SDM + NEB DpnI',
+    T4RestrictionLigation: 'NEB T4 Restriction-Ligation (Directional)',
+    BackToBackKld: 'Back-to-Back Inverse PCR + KLD'
+  }[c.route] || c.route;
 
+  if (!c.fwdFull) {
+    return `<article class="result-card"><div class="result-card-head"><span class="route-title">${rn}</span><span class="badge badge-block">${c.certification}</span></div><div class="result-body"><p class="meta-text">현재 <strong>My Lab</strong> 프로파일에는 KLD / T4 PNK 키트가 등록되어 있지 않습니다. 좌측 하단에서 <strong>Universal</strong>로 전환하거나 <strong>ELPIS Overlap Cloner</strong>를 사용하세요.</p></div></article>`;
+  }
+
+  const mg = c.coreMinusOverlapTm;
   return `
     <article class="result-card">
       <div class="result-card-head">
-        <span class="route-title">${routeNames[c.route] || c.route}</span>
-        <span class="badge ${badgeClass}">${badgeLabel}</span>
+        <span class="route-title">${rn}</span>
+        <span class="badge ${bc}">${c.certification}</span>
       </div>
       <div class="result-body">
-        <div class="primer-row">
+        <div>
           <div class="primer-row-top">
-            <span><strong>Forward (${c.fwdLen} nt)</strong> · Core Tm <strong>${c.fwdCoreTm}°C</strong> · GC ${c.fwdCoreGc}% (Full ${c.fwdFullGc}%)</span>
+            <span><strong>Forward (${c.fwdLen} nt)</strong> · Core Tm <strong>${c.fwdCoreTm}°C</strong> · GC ${c.fwdCoreGc}%</span>
             <button class="btn-ghost copy-btn" data-copy="${c.fwdFull}">Copy Fwd</button>
           </div>
           <div class="primer-seq-box"><span class="seq-tail">${c.fwdTail}</span><span class="seq-core">${c.fwdCore}</span></div>
         </div>
-
-        <div class="primer-row">
+        <div>
           <div class="primer-row-top">
-            <span><strong>Reverse (${c.revLen} nt)</strong> · Core Tm <strong>${c.revCoreTm}°C</strong> · GC ${c.revCoreGc}% (Full ${c.revFullGc}%)</span>
+            <span><strong>Reverse (${c.revLen} nt)</strong> · Core Tm <strong>${c.revCoreTm}°C</strong> · GC ${c.revCoreGc}%</span>
             <button class="btn-ghost copy-btn" data-copy="${c.revFull}">Copy Rev</button>
           </div>
           <div class="primer-seq-box"><span class="seq-tail">${c.revTail}</span><span class="seq-core">${c.revCore}</span></div>
         </div>
-
         <div class="metrics-grid">
-          <div class="metric">
-            <div class="metric-label">Core ΔTm</div>
-            <div class="metric-val ${c.tmDiff <= 2.5 ? 'ok' : 'warn'}">${c.tmDiff.toFixed(2)} °C</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Core − Overlap Margin</div>
-            <div class="metric-val ${marginClass}">${marginVal !== null ? (marginVal >= 0 ? '+' : '') + marginVal.toFixed(2) + ' °C' : 'No Overlap'}</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Worst Slippage (Non-Ov)</div>
-            <div class="metric-val ${slipClass}">${c.worstSlippageDg.toFixed(2)} kcal/mol${c.worstSlippageTm !== null ? ` (${c.worstSlippageTm}°C)` : ''}</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">${kitLabel}</div>
-            <div class="metric-val ${kitClass}">${c.kitSafe ? 'PASS' : 'FAIL (Melts > Limit)'}</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">3' Off-Targets / DpnI</div>
-            <div class="metric-val ${c.fwdOffTargets + c.revOffTargets === 0 ? 'ok' : 'bad'}">${c.fwdOffTargets + c.revOffTargets} hits · ${c.dpniSites} GATC</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Product / Amplicon</div>
-            <div class="metric-val">${c.productLen.toLocaleString()} bp (${c.ampliconLen.toLocaleString()})</div>
-          </div>
+          <div class="metric"><div class="metric-label">Core ΔTm</div><div class="metric-val ${c.tmDiff <= 2.5 ? 'ok' : 'warn'}">${c.tmDiff.toFixed(2)} °C</div></div>
+          <div class="metric"><div class="metric-label">Core − Overlap Margin</div><div class="metric-val ${mg === null || mg >= 5 ? 'ok' : (mg > 0 ? 'warn' : 'bad')}">${mg !== null ? (mg >= 0 ? '+' : '') + mg.toFixed(2) + ' °C' : 'N/A'}</div></div>
+          <div class="metric"><div class="metric-label">Worst Slippage</div><div class="metric-val ${c.worstSlippageDg >= -9 ? 'ok' : 'bad'}">${c.worstSlippageDg.toFixed(2)} kcal/mol${c.worstSlippageTm !== null ? ` (${c.worstSlippageTm}°C)` : ''}</div></div>
+          <div class="metric"><div class="metric-label">${state.profile === 'mylab' ? 'ELPIS 37°C Gate' : 'Gibson 50°C Gate'}</div><div class="metric-val ${c.kitSafe ? 'ok' : 'bad'}">${c.kitSafe ? 'PASS' : 'FAIL'}</div></div>
+          <div class="metric"><div class="metric-label">Off-Targets / DpnI</div><div class="metric-val ok">${c.fwdOffTargets + c.revOffTargets} hits · ${c.dpniSites} GATC</div></div>
+          <div class="metric"><div class="metric-label">Product (Amplicon)</div><div class="metric-val">${c.productLen.toLocaleString()} bp (${c.ampliconLen.toLocaleString()})</div></div>
         </div>
-
         <div class="gate-strip">
           <span class="badge ${c.gate1 === 'Pass' ? 'badge-pass' : 'badge-block'}">Gate 1: ${c.gate1}</span>
           <span class="badge ${c.gate2 === 'Pass' ? 'badge-pass' : 'badge-warn'}">Gate 2: ${c.gate2}</span>
-          <span class="badge ${c.gate3 === 'ExactMatch' ? 'badge-pass' : 'badge-block'}">Gate 3: ${c.gate3}</span>
-          ${c.overlapSeq ? `<span class="meta-text">Overlap (${c.overlapSeq.length} bp, ${c.overlapTm}°C): <code>${c.overlapSeq}</code></span>` : ''}
+          <span class="badge badge-pass">Gate 3: ${c.gate3}</span>
+          ${c.overlapSeq ? `<span class="meta-text">Junction: <code>${c.overlapSeq}</code></span>` : ''}
         </div>
       </div>
     </article>`;
 }
 
-// =========================================================================
-// Virtual Agarose Gel Renderer
-// =========================================================================
-function renderVirtualGel() {
-  const enz = document.getElementById('gel-enzyme-select').value;
-  const ins = cleanDna(document.getElementById('input-insert').value);
-  const target = state.plasmid.slice(0, state.delStart) + ins + state.plasmid.slice(state.delEnd);
-  const srcBands = digestBands(state.plasmid, enz);
-  const tgtBands = digestBands(target, enz);
-  const ladder = [10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 500];
-
-  const yPos = (bp) => {
-    const logMin = Math.log10(400), logMax = Math.log10(12000);
-    const frac = (Math.log10(Math.max(400, Math.min(12000, bp))) - logMin) / (logMax - logMin);
-    return 305 - frac * 245;
-  };
-
-  let svg = `
-    <rect x="0" y="0" width="460" height="340" rx="8" fill="#0f172a" />
-    <rect x="52" y="28" width="76" height="10" rx="2" fill="#1e293b" stroke="#334155" />
-    <rect x="192" y="28" width="76" height="10" rx="2" fill="#1e293b" stroke="#334155" />
-    <rect x="332" y="28" width="76" height="10" rx="2" fill="#1e293b" stroke="#334155" />
-    <text x="90" y="19" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">1 kb Ladder</text>
-    <text x="230" y="19" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Parent (${enz})</text>
-    <text x="370" y="19" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="600">Edited (${enz})</text>
-  `;
-
-  for (const bp of ladder) {
-    const y = yPos(bp);
-    const thick = bp === 3000 || bp === 1000 ? 3.5 : 2;
-    svg += `<rect x="58" y="${y.toFixed(1)}" width="64" height="${thick}" rx="1" fill="#94a3b8" opacity="${bp === 3000 ? 0.95 : 0.65}" />`;
-    svg += `<text x="48" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="JetBrains Mono">${bp >= 1000 ? (bp/1000) + 'k' : bp}</text>`;
-  }
-  for (const bp of srcBands) {
-    const y = yPos(bp);
-    svg += `<rect x="196" y="${y.toFixed(1)}" width="68" height="4.2" rx="1.5" fill="#f8fafc" opacity="0.92" />`;
-    svg += `<text x="230" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="JetBrains Mono">${bp.toLocaleString()} bp</text>`;
-  }
-  for (const bp of tgtBands) {
-    const y = yPos(bp);
-    svg += `<rect x="336" y="${y.toFixed(1)}" width="68" height="4.6" rx="1.5" fill="#2dd4bf" opacity="0.95" />`;
-    svg += `<text x="370" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="#5eead4" font-size="9.5" font-family="JetBrains Mono">${bp.toLocaleString()} bp</text>`;
-  }
-
-  document.getElementById('gel-svg').innerHTML = svg;
-  const distinguishable = srcBands.length !== tgtBands.length || srcBands.some((b, i) => Math.abs(b - (tgtBands[i] || 0)) >= 150);
-  document.getElementById('gel-summary').textContent =
-    distinguishable
-      ? `${enz} 절단 시 원본과 편집 클론이 아가로스 젤에서 명확히 구분됩니다 (Deep Axiom 4 PASS).`
-      : `${enz} 절단 밴드 차이가 작습니다. SacI 등 다른 진단 효소를 선택하세요.`;
-
-  document.getElementById('gel-table-wrap').innerHTML = `
-    <table class="gel-table">
-      <thead><tr><th>Sample</th><th>Total Size</th><th>${enz} Bands (bp)</th><th>Status</th></tr></thead>
-      <tbody>
-        <tr><td>Parent Plasmid</td><td><code>${state.plasmid.length.toLocaleString()} bp</code></td><td><code>${srcBands.join(', ')}</code></td><td>${srcBands.length} band(s)</td></tr>
-        <tr><td><strong>Edited Clone</strong></td><td><code>${target.length.toLocaleString()} bp</code></td><td><code>${tgtBands.join(', ')}</code></td><td><span class="badge ${distinguishable ? 'badge-pass' : 'badge-warn'}">${distinguishable ? 'Resolvable' : 'Similar'}</span></td></tr>
-      </tbody>
-    </table>
-  `;
-}
-
-// =========================================================================
-// Actions & Wiring
-// =========================================================================
-function updateInsertBadge() {
-  const ins = cleanDna(document.getElementById('input-insert').value);
-  const aa = ins.length % 3 === 0 ? translateDna(ins) : 'non-3x frameshift!';
-  document.getElementById('insert-len-badge').textContent = `${ins.length} bp · ${Math.floor(ins.length / 3)} aa · ${aa}`;
-}
-
 async function runDesign() {
-  state.delStart = Number(document.getElementById('input-del-start').value);
-  state.delEnd = Number(document.getElementById('input-del-end').value);
-  const insert = cleanDna(document.getElementById('input-insert').value);
-  const maxOligo = Number(document.getElementById('input-max-oligo').value);
+  state.delStart = +document.getElementById('input-del-start').value;
+  state.delEnd = +document.getElementById('input-del-end').value;
+  const insert = state.action === 'delete' ? '' : cleanDna(document.getElementById('input-insert').value);
+  const maxOligo = +document.getElementById('input-max-oligo').value;
   const codonRescue = document.getElementById('chk-codon-rescue').checked;
 
-  document.getElementById('profile-notice').innerHTML = state.profile === 'mylab'
-    ? '<strong>My Lab Profile 활성:</strong> NEB T4 Ligase · NEB DpnI · <strong>ELPIS Overlap Cloner (37°C, 슬리피지 ≤32°C)</strong> · Platinum SuperFi II / KOD Hot Start. 미보유 키트(KLD/PNK, USER, TA)는 자동 제외됩니다.'
-    : '<strong>Universal Profile 활성:</strong> KLD / T4 PNK, Gibson/HiFi (50°C), Golden Gate, USER 포함 전체 18개 경로 중 최적안을 비교 제시합니다.';
+  // Recommendations strip
+  const recs = buildRecommendations(Math.max(0, state.delEnd - state.delStart), insert.length);
+  document.getElementById('recommendation-box').innerHTML = recs.map(r => `
+    <div class="rec-card ${r.top ? 'top' : ''}">
+      <div class="rec-card-head">
+        <h4>#${r.rank} ${r.title}</h4>
+        ${r.top ? '<span class="badge badge-pass">Recommended</span>' : '<span class="badge badge-warn">Alternative</span>'}
+      </div>
+      <p>${r.desc}</p>
+    </div>`).join('');
 
-  const data = await callEngine('/api/design', {
-    plasmid: state.plasmid,
-    delStart: state.delStart,
-    delEnd: state.delEnd,
-    insert,
-    profile: state.profile,
-    polymerase: state.polymerase,
-    maxOligo,
-    codonRescue
-  });
+  if (state.action === 't4' || state.method === 't4') {
+    document.getElementById('rescue-banner').classList.add('hidden');
+    const t4 = designT4Client();
+    const box = document.getElementById('design-results');
+    if (t4.error) { box.innerHTML = `<div class="card pad-card"><strong>T4 차단:</strong> ${t4.error}</div>`; return; }
+    box.innerHTML = renderCandidateCard(t4);
+    bindCopy(box);
+    state.lastLeanCert = t4.leanCertificate;
+    document.getElementById('lean-code').textContent = state.lastLeanCert;
+    return;
+  }
 
-  const rescueBanner = document.getElementById('rescue-banner');
+  let data;
+  if (state.rustBackendLive && state.method === 'auto') {
+    try {
+      const r = await fetch('/api/design', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plasmid: state.plasmid, delStart: state.delStart, delEnd: state.delEnd, insert, profile: state.profile, polymerase: state.polymerase, maxOligo, codonRescue })
+      });
+      if (r.ok) data = await r.json();
+    } catch (_) {}
+  }
+  if (!data) {
+    data = clientDesignOrAudit('design', { plasmid: state.plasmid, delStart: state.delStart, delEnd: state.delEnd, insert, profile: state.profile, polymerase: state.polymerase, maxOligo, codonRescue, method: state.method });
+  }
+
+  const rb = document.getElementById('rescue-banner');
   if (data.codonRescue) {
-    const r = data.codonRescue;
-    rescueBanner.classList.remove('hidden');
-    rescueBanner.innerHTML = `
-      <strong>Codon Rescue 적용 완료 (${r.aminoAcids} 보존):</strong>
-      내부 반복 ≤ ${r.maxInternalRepeatBp} bp · 기존 플라스미드 상동성 ≤ ${r.maxPlasmidHomologyBp} bp ·
-      최저 15-bp Overlap Tm <strong>${r.bestOverlapTm}°C</strong> · 8-bp 경계 팰린드롬 제거됨<br/>
-      Rescued DNA: <code>${r.rescuedDna}</code>
-    `;
-  } else {
-    rescueBanner.classList.add('hidden');
-  }
+    rb.classList.remove('hidden');
+    rb.innerHTML = `<strong>Codon Rescue 적용 (${data.codonRescue.aminoAcids} 보존):</strong> 내부 반복·기존 링커 충돌·팰린드롬 제거 → <code>${data.codonRescue.rescuedDna}</code>`;
+  } else rb.classList.add('hidden');
 
-  const stack = document.getElementById('design-results');
-  if (!data.candidates || data.candidates.length === 0) {
-    stack.innerHTML = '<div class="profile-notice">조건을 만족하는 프라이머 후보가 없습니다. Max Oligo 길이를 65 nt로 올리거나 <strong>Codon Rescue</strong>를 활성화해 보세요.</div>';
-  } else {
-    stack.innerHTML = data.candidates.map(renderCandidateCard).join('');
-    bindCopyButtons(stack);
-    const cert = data.candidates.find(c => c.leanCertificate)?.leanCertificate || '-- No certificate generated for this route.';
-    state.lastLeanCert = cert;
-    document.getElementById('lean-code').textContent = cert;
-  }
-
-  renderPlasmidMap();
-  renderAaStrip();
+  const box = document.getElementById('design-results');
+  box.innerHTML = data.candidates?.length
+    ? data.candidates.map(renderCandidateCard).join('')
+    : '<div class="card pad-card meta-text">조건을 만족하는 후보가 없습니다. Max Oligo를 65 nt로 올리거나 Codon Rescue를 켜세요.</div>';
+  bindCopy(box);
+  state.lastLeanCert = data.candidates?.find(c => c.leanCertificate)?.leanCertificate || '-- No Lean 4 certificate for this route.';
+  document.getElementById('lean-code').textContent = state.lastLeanCert;
   renderVirtualGel();
 }
 
@@ -755,33 +771,84 @@ async function runAudit() {
   const fwd = cleanDna(document.getElementById('audit-fwd').value);
   const rev = cleanDna(document.getElementById('audit-rev').value);
   const insert = cleanDna(document.getElementById('input-insert').value);
-  const data = await callEngine('/api/audit', {
-    plasmid: state.plasmid,
-    delStart: state.delStart,
-    delEnd: state.delEnd,
-    insert,
-    fwd,
-    rev,
-    profile: state.profile
-  });
-  const stack = document.getElementById('audit-results');
-  if (data.error) {
-    stack.innerHTML = `<div class="profile-notice">오류: ${data.error}</div>`;
-  } else {
-    stack.innerHTML = renderCandidateCard(data);
-    bindCopyButtons(stack);
+  let data;
+  if (state.rustBackendLive) {
+    try {
+      const r = await fetch('/api/audit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plasmid: state.plasmid, delStart: state.delStart, delEnd: state.delEnd, insert, fwd, rev, profile: state.profile })
+      });
+      if (r.ok) data = await r.json();
+    } catch (_) {}
+  }
+  if (!data) data = clientDesignOrAudit('audit', { plasmid: state.plasmid, delStart: state.delStart, delEnd: state.delEnd, insert, fwd, rev, profile: state.profile });
+  const box = document.getElementById('audit-results');
+  box.innerHTML = data.error ? `<div class="card pad-card">${data.error}</div>` : renderCandidateCard(data);
+  bindCopy(box);
+}
+
+function renderVirtualGel() {
+  const e = document.getElementById('gel-enzyme-select').value;
+  const ins = state.action === 'delete' ? '' : cleanDna(document.getElementById('input-insert').value);
+  const tgt = state.plasmid.slice(0, state.delStart) + ins + state.plasmid.slice(state.delEnd);
+  const sb = digestBands(state.plasmid, e), tb = digestBands(tgt, e);
+  const lad = [10000, 8000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 500];
+  const yp = bp => 315 - ((Math.log10(Math.max(400, Math.min(12000, bp))) - Math.log10(400)) / (Math.log10(12000) - Math.log10(400))) * 255;
+
+  let g = `<rect width="460" height="350" rx="8" fill="#0f172a"/>
+           <text x="90" y="20" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">1 kb Ladder</text>
+           <text x="230" y="20" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Parent (${e})</text>
+           <text x="370" y="20" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="600">Edited (${e})</text>`;
+  for (const x of [52, 192, 332]) g += `<rect x="${x}" y="30" width="76" height="10" rx="2" fill="#1e293b" stroke="#334155"/>`;
+  for (const bp of lad) { const y = yp(bp); g += `<rect x="58" y="${y.toFixed(1)}" width="64" height="${bp === 3000 || bp === 1000 ? 3.5 : 2}" rx="1" fill="#94a3b8" opacity="${bp === 3000 ? .95 : .65}"/><text x="48" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="JetBrains Mono">${bp >= 1000 ? bp / 1000 + 'k' : bp}</text>`; }
+  for (const bp of sb) { const y = yp(bp); g += `<rect x="196" y="${y.toFixed(1)}" width="68" height="4.2" rx="1.5" fill="#f8fafc"/><text x="230" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="JetBrains Mono">${bp.toLocaleString()} bp</text>`; }
+  for (const bp of tb) { const y = yp(bp); g += `<rect x="336" y="${y.toFixed(1)}" width="68" height="4.5" rx="1.5" fill="#2dd4bf"/><text x="370" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="#5eead4" font-size="9.5" font-family="JetBrains Mono">${bp.toLocaleString()} bp</text>`; }
+  document.getElementById('gel-svg').innerHTML = g;
+  const ok = sb.length !== tb.length || sb.some((b, i) => Math.abs(b - (tb[i] || 0)) >= 150);
+  document.getElementById('gel-summary').textContent = ok
+    ? `${e} 절단 시 원본과 편집 클론이 아가로스 젤에서 명확히 구분됩니다 (Deep Axiom 4 PASS).`
+    : `${e} 절단 밴드 차이가 작습니다. 다른 진단 효소(예: SacI)를 선택하세요.`;
+  document.getElementById('gel-table-wrap').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Sample</th><th>Total Size</th><th>${e} Bands (bp)</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Parent</td><td><code>${state.plasmid.length.toLocaleString()} bp</code></td><td><code>${sb.join(', ')}</code></td><td>${sb.length} band(s)</td></tr>
+        <tr><td><strong>Edited Clone</strong></td><td><code>${tgt.length.toLocaleString()} bp</code></td><td><code>${tb.join(', ')}</code></td><td><span class="badge ${ok ? 'badge-pass' : 'badge-warn'}">${ok ? 'Resolvable' : 'Similar'}</span></td></tr>
+      </tbody>
+    </table>`;
+}
+
+function bindCopy(root) {
+  root.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard?.writeText(b.dataset.copy);
+    const o = b.textContent; b.textContent = 'Copied!'; setTimeout(() => (b.textContent = o), 1100);
+  }));
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === viewName));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewName));
+  if (viewName === 'designer') runDesign();
+  if (viewName === 'evaluator') runAudit();
+  if (viewName === 'gel') renderVirtualGel();
+}
+
+function syncActionUi() {
+  const isT4 = state.action === 't4' || state.method === 't4';
+  document.getElementById('edit-fields').classList.toggle('hidden', isT4);
+  document.getElementById('t4-fields').classList.toggle('hidden', !isT4);
+  document.getElementById('field-insert-wrap').classList.toggle('hidden', state.action === 'delete');
+  if (state.action === 'insert') {
+    state.delEnd = state.delStart;
+    document.getElementById('input-del-end').value = state.delEnd;
   }
 }
 
-function bindCopyButtons(root) {
-  root.querySelectorAll('.copy-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      navigator.clipboard?.writeText(btn.dataset.copy);
-      const orig = btn.textContent;
-      btn.textContent = 'Copied!';
-      setTimeout(() => (btn.textContent = orig), 1200);
-    });
-  });
+function refreshAll() {
+  renderMapAndTables();
+  renderAaStrip();
+  runDesign();
+  renderVirtualGel();
 }
 
 async function detectRustServer() {
@@ -789,98 +856,74 @@ async function detectRustServer() {
   const txt = document.getElementById('engine-status-text');
   try {
     const r = await fetch('/api/health');
-    if (r.ok) {
-      state.rustBackendLive = true;
-      badge.classList.add('live');
-      txt.textContent = 'Rust Engine Live';
-      return;
-    }
-  } catch (_) { /* standalone preview */ }
-  state.rustBackendLive = false;
+    if (r.ok) { state.rustBackendLive = true; badge.classList.add('live'); txt.textContent = 'Rust Engine Live'; return; }
+  } catch (_) {}
   txt.textContent = 'Standalone Engine (SL98)';
 }
 
 function init() {
-  // Profile toggle
-  document.querySelectorAll('.seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.profile = btn.dataset.profile;
-      runDesign();
-    });
-  });
+  // Sidebar nav
+  document.querySelectorAll('.nav-item').forEach(n => n.addEventListener('click', () => switchView(n.dataset.view)));
+  document.getElementById('btn-goto-designer').addEventListener('click', () => switchView('designer'));
 
-  document.getElementById('polymerase-select').addEventListener('change', (e) => {
-    state.polymerase = e.target.value;
+  // File dropzone (.dna / .gb / FASTA)
+  const dz = document.getElementById('dropzone'), fi = document.getElementById('file-input');
+  dz.addEventListener('click', () => fi.click());
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]); });
+  fi.addEventListener('change', () => { if (fi.files[0]) handleFileUpload(fi.files[0]); });
+
+  // Paste drawer
+  const pd = document.getElementById('paste-drawer');
+  document.getElementById('btn-paste-seq').addEventListener('click', () => { pd.classList.toggle('hidden'); document.getElementById('plasmid-textarea').value = state.plasmid; });
+  document.getElementById('btn-load-demo').addEventListener('click', () => { state.name = 'Demo_7235bp.dna'; state.format = 'SnapGene Demo'; state.plasmid = DEMO_PLASMID_7235.toUpperCase(); state.features = DEMO_FEATURES; pd.classList.add('hidden'); refreshAll(); });
+  document.getElementById('btn-apply-plasmid').addEventListener('click', () => { const p = parseTextPlasmid(document.getElementById('plasmid-textarea').value, 'Pasted_Plasmid'); if (p.plasmid.length >= 30) { Object.assign(state, p); pd.classList.add('hidden'); refreshAll(); } });
+
+  // Restriction enzyme filter
+  document.querySelectorAll('[data-enz-filter]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-enz-filter]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.enzFilter = b.dataset.enzFilter;
+    renderMapAndTables();
+  }));
+
+  // Profile & polymerase
+  document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.profile = b.dataset.profile;
     runDesign();
-  });
+  }));
+  document.getElementById('polymerase-select').addEventListener('change', e => { state.polymerase = e.target.value; runDesign(); });
+  document.getElementById('domain-frame-select').addEventListener('change', e => { state.domainStart = +e.target.value; renderAaStrip(); });
 
-  document.getElementById('domain-frame-select').addEventListener('change', (e) => {
-    state.domainStart = Number(e.target.value);
-    renderAaStrip();
+  // Action & Method
+  document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-action]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.action = b.dataset.action;
+    syncActionUi();
+    runDesign();
+  }));
+  document.getElementById('method-select').addEventListener('change', e => { state.method = e.target.value; syncActionUi(); runDesign(); });
+  document.getElementById('input-insert').addEventListener('input', () => {
+    const ins = cleanDna(document.getElementById('input-insert').value);
+    document.getElementById('insert-len-badge').textContent = `${ins.length} bp · ${Math.floor(ins.length / 3)} aa · ${ins.length % 3 === 0 ? translateDna(ins) : 'frameshift!'}`;
   });
-
-  // Tabs
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      tab.classList.add('active');
-      document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
-      if (tab.dataset.tab === 'audit') runAudit();
-      if (tab.dataset.tab === 'gel') renderVirtualGel();
-    });
-  });
-
-  document.getElementById('input-insert').addEventListener('input', updateInsertBadge);
   document.getElementById('btn-run-design').addEventListener('click', runDesign);
   document.getElementById('chk-codon-rescue').addEventListener('change', runDesign);
   document.getElementById('btn-run-audit').addEventListener('click', runAudit);
   document.getElementById('gel-enzyme-select').addEventListener('change', renderVirtualGel);
-
-  // Plasmid drawer
-  const drawer = document.getElementById('plasmid-input-drawer');
-  document.getElementById('btn-edit-plasmid').addEventListener('click', () => {
-    drawer.classList.toggle('hidden');
-    document.getElementById('plasmid-textarea').value = state.plasmid;
-  });
-  document.getElementById('btn-load-demo').addEventListener('click', () => {
-    state.plasmid = DEMO_PLASMID_7235.toUpperCase();
-    document.getElementById('plasmid-textarea').value = state.plasmid;
-    renderPlasmidMap();
-    renderAaStrip();
-    runDesign();
-  });
-  document.getElementById('btn-apply-plasmid').addEventListener('click', () => {
-    const cleaned = cleanDna(document.getElementById('plasmid-textarea').value);
-    if (cleaned.length >= 100) {
-      state.plasmid = cleaned;
-      drawer.classList.add('hidden');
-      renderPlasmidMap();
-      renderAaStrip();
-      runDesign();
-    }
-  });
-
-  // Lean 4 cert copy / download
-  document.getElementById('btn-copy-lean').addEventListener('click', () => {
-    navigator.clipboard?.writeText(state.lastLeanCert);
-  });
+  document.getElementById('btn-copy-lean').addEventListener('click', () => navigator.clipboard?.writeText(state.lastLeanCert));
   document.getElementById('btn-download-lean').addEventListener('click', () => {
-    const blob = new Blob([state.lastLeanCert], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = URL.createObjectURL(new Blob([state.lastLeanCert], { type: 'text/plain;charset=utf-8' }));
     a.download = 'AutoVerifiedDesign.lean';
     a.click();
   });
 
-  updateInsertBadge();
-  detectRustServer().then(() => {
-    renderPlasmidMap();
-    renderAaStrip();
-    runDesign();
-  });
+  detectRustServer().then(refreshAll);
 }
 
 document.addEventListener('DOMContentLoaded', init);

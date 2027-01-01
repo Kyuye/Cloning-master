@@ -3,213 +3,343 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cloning Studio — Formally Verified Cloning &amp; Primer Workbench</title>
-  <meta name="description" content="Lean 4 formally verified molecular cloning simulator, SnapGene-style circular plasmid workbench, and fail-safe primer designer." />
+  <title>Cloning Studio — SnapGene-Replacement Formally Verified Cloning Dashboard</title>
+  <meta name="description" content="SnapGene .dna 지원, 제한효소 맵, 행동 기반 클로닝 자동 추천, 기존 프라이머 평가, 가상 RFLP 젤 및 Lean 4 형식 검증을 통합한 클로닝 전문 대시보드" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-          <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="48 18" />
-          <circle cx="14" cy="14" r="5.5" stroke="#0d9488" stroke-width="2" />
-          <circle cx="22" cy="7.5" r="2.5" fill="#0d9488" />
-        </svg>
-      </div>
-      <div>
-        <h1>Cloning Studio</h1>
-        <p class="subtitle">Lean 4 Formally Verified Cloning &amp; Primer Engine</p>
-      </div>
-    </div>
-
-    <div class="topbar-controls">
-      <div class="segmented" role="group" aria-label="Lab Profile">
-        <button id="btn-profile-mylab" class="seg-btn active" data-profile="mylab">
-          My Lab <span class="seg-hint">NEB · ELPIS 37°C</span>
-        </button>
-        <button id="btn-profile-universal" class="seg-btn" data-profile="universal">
-          Universal <span class="seg-hint">All 18 Routes</span>
-        </button>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="48 18" />
+            <circle cx="14" cy="14" r="5.5" stroke="#0d9488" stroke-width="2" />
+            <circle cx="22" cy="7.5" r="2.5" fill="#0d9488" />
+          </svg>
+        </div>
+        <div>
+          <h1>Cloning Studio</h1>
+          <p class="subtitle">Lean 4 Verified Dashboard</p>
+        </div>
       </div>
 
-      <label class="select-wrap" for="polymerase-select">
-        <span>Polymerase</span>
-        <select id="polymerase-select">
+      <!-- SnapGene .dna / GenBank / FASTA Dropzone -->
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload SnapGene .dna, GenBank, or FASTA file">
+        <input id="file-input" type="file" accept=".dna,.gb,.gbk,.genbank,.fa,.fasta,.fna,.txt" hidden />
+        <div class="dz-title">SnapGene <code>.dna</code> / <code>.gb</code> / FASTA</div>
+        <div class="dz-sub">파일을 드래그하거나 클릭해 불러오기</div>
+      </div>
+
+      <div id="loaded-file-pill" class="file-pill">
+        <strong id="loaded-name">Demo_7235bp.dna</strong>
+        <span id="loaded-meta">7,235 bp · Circular · Dam+</span>
+      </div>
+
+      <nav class="nav-menu" role="tablist" aria-orientation="vertical">
+        <button class="nav-item active" data-view="map" id="nav-map">
+          <span class="nav-dot"></span>
+          <span>
+            <strong>플라스미드 맵 &amp; 제한효소</strong>
+            <small>원형 맵 · 피처 · 제한효소 자리 · 아미노산</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="designer" id="nav-designer">
+          <span class="nav-dot"></span>
+          <span>
+            <strong>클로닝 설계 · 자동 추천</strong>
+            <small>삭제/치환/삽입/T4 · 최적 방법 추천</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="evaluator" id="nav-evaluator">
+          <span class="nav-dot"></span>
+          <span>
+            <strong>기존 프라이머 평가</strong>
+            <small>Tm · 격리 마진 · 37°C 슬리피지 감사</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="gel" id="nav-gel">
+          <span class="nav-dot"></span>
+          <span>
+            <strong>가상 전기영동 (RFLP)</strong>
+            <small>진단 제한효소 밴드 시뮬레이션</small>
+          </span>
+        </button>
+        <button class="nav-item" data-view="lean" id="nav-lean">
+          <span class="nav-dot"></span>
+          <span>
+            <strong>Lean 4 수학 증명서</strong>
+            <small>0-sorry 기계 검증 코드 내보내기</small>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-label">Lab Reagent Profile</div>
+        <div class="segmented full-width" role="group" aria-label="Lab Profile">
+          <button class="seg-btn active" data-profile="mylab">My Lab</button>
+          <button class="seg-btn" data-profile="universal">Universal</button>
+        </div>
+        <select id="polymerase-select" class="full-width" aria-label="Polymerase">
           <option value="superfi">Platinum SuperFi II (60°C, Blunt)</option>
           <option value="kod">KOD Hot Start (Blunt, ≤21 kb)</option>
         </select>
-      </label>
-
-      <div id="engine-status" class="engine-badge">
-        <span class="dot"></span>
-        <span id="engine-status-text">Checking Rust Engine…</span>
-      </div>
-    </div>
-  </header>
-
-  <main class="workspace">
-    <!-- LEFT PANEL: Interactive Circular Map + AA Residue Picker -->
-    <section class="panel map-panel" aria-label="Plasmid Map and Sequence">
-      <div class="panel-header">
-        <div>
-          <h2>Circular Plasmid Map</h2>
-          <span id="plasmid-meta" class="meta-text">7,235 bp · Circular · Dam+ (35 GATC)</span>
-        </div>
-        <button id="btn-edit-plasmid" class="btn-ghost" type="button">Load / Paste FASTA</button>
-      </div>
-
-      <div id="plasmid-input-drawer" class="drawer hidden">
-        <label for="plasmid-textarea">Plasmid DNA Sequence (FASTA or raw ACGT)</label>
-        <textarea id="plasmid-textarea" rows="4" spellcheck="false"></textarea>
-        <div class="drawer-actions">
-          <button id="btn-load-demo" class="btn-ghost" type="button">Reset 7,235 bp Demo</button>
-          <button id="btn-apply-plasmid" class="btn-primary" type="button">Apply Sequence</button>
+        <div id="engine-status" class="engine-badge">
+          <span class="dot"></span>
+          <span id="engine-status-text">Checking Engine…</span>
         </div>
       </div>
+    </aside>
 
-      <div class="map-stage">
-        <svg id="plasmid-svg" viewBox="0 0 420 420" role="img" aria-label="Circular plasmid map"></svg>
-        <div class="map-legend">
-          <span><i class="swatch swatch-cds"></i>Fusion ORF</span>
-          <span><i class="swatch swatch-linker"></i>Existing GS-Linker (Repeat Hazard)</span>
-          <span><i class="swatch swatch-edit"></i>Active Edit Site</span>
-          <span><i class="swatch swatch-cut"></i>SacI Cut Sites</span>
-        </div>
-      </div>
-
-      <div class="aa-strip-section">
-        <div class="aa-strip-header">
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-area">
+      <!-- VIEW 1: MAP & RESTRICTION ENZYMES -->
+      <section id="view-map" class="view active">
+        <header class="view-header">
           <div>
-            <h3>Residue Click-to-Edit</h3>
-            <span class="meta-text">클릭하여 삭제/치환할 아미노산 범위를 선택하세요 (Shift+클릭으로 구간 확장)</span>
+            <h2>플라스미드 맵 · 피처 · 제한효소 자리</h2>
+            <p class="meta-text">SnapGene <code>.dna</code>의 피처·토폴로지를 그대로 렌더링하고, NEB 제한효소 자리를 자동 표시합니다.</p>
           </div>
-          <select id="domain-frame-select" aria-label="Residue numbering frame">
-            <option value="1791">N-TEV (S1 = bp 1792 → EL = 116–117)</option>
-            <option value="1782">N-TEV M1 (bp 1783 → EL = 119–120)</option>
-            <option value="1050">Full Fusion ORF (bp 1051 → EL = 363–364)</option>
-          </select>
+          <div class="header-actions">
+            <div class="pill-group" role="group" aria-label="Restriction site filter">
+              <button class="pill-btn active" data-enz-filter="unique">Unique (1-cut)</button>
+              <button class="pill-btn" data-enz-filter="two">1~2 Cutters</button>
+              <button class="pill-btn" data-enz-filter="all">All NEB</button>
+              <button class="pill-btn" data-enz-filter="none">Hide</button>
+            </div>
+            <button id="btn-paste-seq" class="btn-ghost" type="button">Paste Raw DNA</button>
+          </div>
+        </header>
+
+        <div id="paste-drawer" class="drawer hidden">
+          <label for="plasmid-textarea">FASTA / GenBank / Raw ACGT 붙여넣기</label>
+          <textarea id="plasmid-textarea" rows="4" spellcheck="false"></textarea>
+          <div class="drawer-actions">
+            <button id="btn-load-demo" class="btn-ghost" type="button">Reset 7,235 bp Demo</button>
+            <button id="btn-apply-plasmid" class="btn-primary" type="button">Apply Sequence</button>
+          </div>
         </div>
-        <div id="aa-strip" class="aa-strip" role="listbox" aria-label="Amino acid sequence around edit site"></div>
-        <div id="selection-readout" class="selection-readout"></div>
-      </div>
-    </section>
 
-    <!-- RIGHT PANEL: Design / Audit / Virtual Gel / Lean 4 Certificate -->
-    <section class="panel workbench-panel" aria-label="Cloning Workbench">
-      <nav class="tabs" role="tablist">
-        <button class="tab active" role="tab" data-tab="design" id="tab-design">1. Primer Design</button>
-        <button class="tab" role="tab" data-tab="audit" id="tab-audit">2. Forensic Audit</button>
-        <button class="tab" role="tab" data-tab="gel" id="tab-gel">3. Virtual Gel (RFLP)</button>
-        <button class="tab" role="tab" data-tab="lean" id="tab-lean">4. Lean 4 Certificate</button>
-      </nav>
+        <div class="map-grid">
+          <div class="card map-card">
+            <svg id="plasmid-svg" viewBox="0 0 480 480" role="img" aria-label="Circular plasmid map with restriction enzymes"></svg>
+            <div class="map-legend">
+              <span><i class="swatch swatch-cds"></i>CDS / ORF</span>
+              <span><i class="swatch swatch-linker"></i>GS-Linker (Repeat Hazard)</span>
+              <span><i class="swatch swatch-edit"></i>Active Edit Locus</span>
+              <span><i class="swatch swatch-unique"></i>Unique Cutter (1x)</span>
+              <span><i class="swatch swatch-multi"></i>Multi Cutter (2x+)</span>
+            </div>
+          </div>
 
-      <!-- TAB 1: PRIMER DESIGN -->
-      <div id="pane-design" class="tab-pane active">
-        <div class="form-grid">
-          <div class="field">
-            <label for="input-del-start">Delete Start (0-based bp)</label>
-            <input id="input-del-start" type="number" value="2136" min="0" />
+          <div class="side-stack">
+            <div class="card">
+              <div class="card-head">
+                <h3>제한효소 자리 목록 (NEB)</h3>
+                <span id="enzyme-count-meta" class="meta-text"></span>
+              </div>
+              <div id="enzyme-table-wrap" class="scroll-table"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>플라스미드 피처 (Features)</h3>
+                <span id="feature-count-meta" class="meta-text"></span>
+              </div>
+              <div id="feature-table-wrap" class="scroll-table compact"></div>
+            </div>
           </div>
-          <div class="field">
-            <label for="input-del-end">Delete End (exclusive bp)</label>
-            <input id="input-del-end" type="number" value="2142" min="0" />
+        </div>
+
+        <div class="card aa-card">
+          <div class="card-head">
+            <div>
+              <h3>아미노산 클릭 편집 (Residue Click-to-Edit)</h3>
+              <span class="meta-text">아미노산 타일을 클릭(Shift+클릭으로 구간 확장)한 뒤 바로 클로닝 설계로 이동하세요.</span>
+            </div>
+            <div class="aa-controls">
+              <select id="domain-frame-select" aria-label="Residue numbering frame">
+                <option value="1791">N-TEV (S1 = bp 1792 → EL = 116–117)</option>
+                <option value="1782">N-TEV M1 (bp 1783 → EL = 119–120)</option>
+                <option value="1050">Full Fusion ORF (bp 1051 → EL = 363–364)</option>
+              </select>
+              <button id="btn-goto-designer" class="btn-primary" type="button">선택 구간으로 클로닝 설계 →</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="input-max-oligo">Max Oligo Length (nt)</label>
-            <select id="input-max-oligo">
-              <option value="65" selected>65 nt (High-Margin SDM)</option>
-              <option value="60">60 nt (Standard Desalted)</option>
-              <option value="70">70 nt (PAGE / HPLC)</option>
-            </select>
+          <div id="aa-strip" class="aa-strip"></div>
+          <div id="selection-readout" class="selection-readout"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CLONING DESIGNER (AUTO RECOMMEND + MANUAL) -->
+      <section id="view-designer" class="view">
+        <header class="view-header">
+          <div>
+            <h2>클로닝 설계 &amp; 최적 방법 자동 추천</h2>
+            <p class="meta-text">삭제·치환·삽입·서브클로닝 행동에 따라 우리 랩 시약 기준 최적의 클로닝 방법을 자동 추천하거나 직접 선택합니다.</p>
           </div>
-          <div class="field field-wide">
-            <label for="input-insert">
-              Insert DNA Sequence (<span id="insert-len-badge">45 bp · 15 aa · GGGGSGGGGSGGGGS</span>)
+        </header>
+
+        <div class="card pad-card">
+          <div class="step-row">
+            <div class="step-block">
+              <div class="step-label">1. 편집 행동 (Edit Action)</div>
+              <div class="pill-group" role="group" aria-label="Edit Action">
+                <button class="pill-btn" data-action="delete">삭제 (Delete)</button>
+                <button class="pill-btn active" data-action="substitute">치환 / 변이 (Substitute)</button>
+                <button class="pill-btn" data-action="insert">삽입 / 링커 (Insert)</button>
+                <button class="pill-btn" data-action="t4">T4 서브클로닝 (T4)</button>
+              </div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-label">2. 클로닝 방법 (Method)</div>
+              <select id="method-select" aria-label="Cloning method">
+                <option value="auto" selected>자동 추천 (Auto Recommend — 최적 경로)</option>
+                <option value="overlap">ELPIS Overlap Cloner (37°C) / In-Fusion</option>
+                <option value="sdm">Direct Liu–Naismith SDM (DpnI only)</option>
+                <option value="t4">T4 Restriction-Ligation (NEB T4)</option>
+                <option value="kld">Back-to-Back Inverse PCR + KLD</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="edit-fields" class="form-grid">
+            <div class="field">
+              <label for="input-del-start">Start (0-based bp)</label>
+              <input id="input-del-start" type="number" value="2136" min="0" />
+            </div>
+            <div class="field">
+              <label for="input-del-end">End (exclusive bp)</label>
+              <input id="input-del-end" type="number" value="2142" min="0" />
+            </div>
+            <div class="field">
+              <label for="input-max-oligo">Max Oligo (nt)</label>
+              <select id="input-max-oligo">
+                <option value="65" selected>65 nt (High-Margin SDM)</option>
+                <option value="60">60 nt (Standard Desalted)</option>
+                <option value="70">70 nt (PAGE / HPLC)</option>
+              </select>
+            </div>
+            <div id="field-insert-wrap" class="field field-wide">
+              <label for="input-insert">
+                Insert / Replacement DNA (<span id="insert-len-badge">45 bp · 15 aa · GGGGSGGGGSGGGGS</span>)
+              </label>
+              <input id="input-insert" type="text" class="mono-input"
+                value="GGTGGCGGAGGTAGCGGAGGTGGCGGATCTGGCGGTGGAGGGTCC" spellcheck="false" />
+            </div>
+          </div>
+
+          <!-- T4 Subcloning Specific Controls -->
+          <div id="t4-fields" class="form-grid hidden">
+            <div class="field">
+              <label for="t4-left-enz">5' Left Restriction Enzyme</label>
+              <select id="t4-left-enz"></select>
+            </div>
+            <div class="field">
+              <label for="t4-right-enz">3' Right Restriction Enzyme</label>
+              <select id="t4-right-enz"></select>
+            </div>
+            <div class="field">
+              <label>NEB 5' Protective Clamp</label>
+              <input type="text" value="Auto (6~8 bp)" disabled />
+            </div>
+            <div class="field field-wide">
+              <label for="t4-insert-seq">Insert Coding Sequence (5' → 3')</label>
+              <textarea id="t4-insert-seq" rows="2" class="mono-input" spellcheck="false">ATGAGCGATACTAGCTGTACCTTCCCATCATCTGACGGAATCTTCTGGAAGCACTGGATTCAGACTAAGGACGGCCAGTGTGGCAGCCCACTGGTGAGCACACGAGACGGATTCATCGTGGGG</textarea>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <label class="toggle-check" for="chk-codon-rescue">
+              <input id="chk-codon-rescue" type="checkbox" />
+              <span><strong>Codon Rescue</strong> (아미노산 보존 동의 코돈 최적화 — 내부 반복·기존 링커 충돌·팰린드롬 제거)</span>
             </label>
-            <input id="input-insert" type="text" class="mono-input"
-              value="GGTGGCGGAGGTAGCGGAGGTGGCGGATCTGGCGGTGGAGGGTCC" spellcheck="false" />
+            <button id="btn-run-design" class="btn-primary" type="button">최적 클로닝 추천 &amp; 프라이머 설계</button>
           </div>
         </div>
 
-        <div class="action-bar">
-          <label class="toggle-check" for="chk-codon-rescue">
-            <input id="chk-codon-rescue" type="checkbox" />
-            <span><strong>Codon Rescue</strong> (아미노산 보존 동의 코돈 최적화 — 내부 반복·기존 링커 충돌·팰린드롬 자동 제거)</span>
-          </label>
-          <button id="btn-run-design" class="btn-primary" type="button">Run 3-Gate Design</button>
-        </div>
-
+        <div id="recommendation-box" class="rec-strip"></div>
         <div id="rescue-banner" class="rescue-banner hidden"></div>
-        <div id="profile-notice" class="profile-notice"></div>
         <div id="design-results" class="results-stack"></div>
-      </div>
+      </section>
 
-      <!-- TAB 2: FORENSIC AUDIT -->
-      <div id="pane-audit" class="tab-pane">
-        <p class="pane-intro">
-          이미 주문했거나 실험에서 저농도·실패가 발생한 SDM / Overlap 프라이머를 넣으면
-          <strong>Liu–Naismith 격리 마진, 37°C ELPIS 슬리피지, 기존 반복 도메인 충돌</strong>을 수치로 역분석합니다.
-        </p>
-        <div class="form-grid">
-          <div class="field field-wide">
-            <label for="audit-fwd">Existing Forward Primer (5' → 3')</label>
-            <input id="audit-fwd" type="text" class="mono-input"
-              value="GGAGGTGGCGGATCTGGCGGTGGAGGGTCCATGGATATCAAACTGCTGTGTG" spellcheck="false" />
-          </div>
-          <div class="field field-wide">
-            <label for="audit-rev">Existing Reverse Primer (5' → 3')</label>
-            <input id="audit-rev" type="text" class="mono-input"
-              value="AGATCCGCCACCTCCGCTACCTCCGCCACCCTGAAAGTTTGTGGTCACCAG" spellcheck="false" />
-          </div>
-        </div>
-        <div class="action-bar">
-          <span class="meta-text">현재 로드된 플라스미드 및 편집 좌표(`2136..2142`) 기준으로 감사</span>
-          <button id="btn-run-audit" class="btn-primary" type="button">Run Forensic Audit</button>
-        </div>
-        <div id="audit-results" class="results-stack"></div>
-      </div>
-
-      <!-- TAB 3: VIRTUAL GEL -->
-      <div id="pane-gel" class="tab-pane">
-        <div class="gel-header">
+      <!-- VIEW 3: EXISTING PRIMER EVALUATOR -->
+      <section id="view-evaluator" class="view">
+        <header class="view-header">
           <div>
-            <h3>Diagnostic Agarose Gel Electrophoresis (1.0% TAE)</h3>
-            <p id="gel-summary" class="meta-text">자동 선별된 진단 제한효소 밴드 패턴</p>
+            <h2>기존 프라이머 평가 (Forensic Primer Evaluator)</h2>
+            <p class="meta-text">이미 설계했거나 실험에 사용한 프라이머 쌍을 입력하면 주형 결합 위치·SantaLucia Tm·격리 마진·37°C ELPIS 슬리피지·오프타깃을 전수 평가합니다.</p>
+          </div>
+        </header>
+
+        <div class="card pad-card">
+          <div class="form-grid">
+            <div class="field field-wide">
+              <label for="audit-fwd">Forward Primer (5' → 3')</label>
+              <input id="audit-fwd" type="text" class="mono-input"
+                value="GGAGGTGGCGGATCTGGCGGTGGAGGGTCCATGGATATCAAACTGCTGTGTG" spellcheck="false" />
+            </div>
+            <div class="field field-wide">
+              <label for="audit-rev">Reverse Primer (5' → 3')</label>
+              <input id="audit-rev" type="text" class="mono-input"
+                value="AGATCCGCCACCTCCGCTACCTCCGCCACCCTGAAAGTTTGTGGTCACCAG" spellcheck="false" />
+            </div>
+          </div>
+          <div class="action-bar">
+            <span class="meta-text">기본 예시: 7,235 bp 플라스미드 45 bp SDM 정중앙 프라이머 (저농도 PCR 원인 자동 진단)</span>
+            <button id="btn-run-audit" class="btn-primary" type="button">프라이머 정밀 평가 실행</button>
+          </div>
+        </div>
+
+        <div id="audit-results" class="results-stack"></div>
+      </section>
+
+      <!-- VIEW 4: VIRTUAL GEL (RFLP) -->
+      <section id="view-gel" class="view">
+        <header class="view-header">
+          <div>
+            <h2>가상 전기영동 (Diagnostic Agarose Gel RFLP)</h2>
+            <p id="gel-summary" class="meta-text">원본 플라스미드와 편집 후 클론의 제한효소 절단 밴드 차이를 사전 검증합니다.</p>
           </div>
           <select id="gel-enzyme-select" aria-label="Diagnostic enzyme">
             <option value="SacI" selected>SacI (GAGCTC) — Auto Selected</option>
             <option value="EcoRI">EcoRI (GAATTC)</option>
             <option value="BamHI">BamHI (GGATCC)</option>
+            <option value="HindIII">HindIII (AAGCTT)</option>
             <option value="NotI">NotI (GCGGCCGC)</option>
             <option value="XhoI">XhoI (CTCGAG)</option>
+            <option value="NcoI">NcoI (CCATGG)</option>
+            <option value="XbaI">XbaI (TCTAGA)</option>
           </select>
-        </div>
-        <div class="gel-layout">
-          <svg id="gel-svg" viewBox="0 0 460 340" role="img" aria-label="Virtual agarose gel"></svg>
-          <div id="gel-table-wrap" class="gel-table-wrap"></div>
-        </div>
-      </div>
+        </header>
 
-      <!-- TAB 4: LEAN 4 CERTIFICATE -->
-      <div id="pane-lean" class="tab-pane">
-        <div class="lean-header">
+        <div class="card pad-card gel-layout">
+          <svg id="gel-svg" viewBox="0 0 460 350" role="img" aria-label="Virtual agarose gel"></svg>
+          <div id="gel-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: LEAN 4 PROOF CERTIFICATE -->
+      <section id="view-lean" class="view">
+        <header class="view-header">
           <div>
-            <h3>Machine-Checkable Lean 4 Proof Certificate</h3>
-            <p class="meta-text"><code>lake env lean &lt;file.lean&gt;</code>으로 0-sorry 기계 검증 가능한 자동 생성 증명서</p>
+            <h2>Lean 4 수학 검증 증명서</h2>
+            <p class="meta-text"><code>lake env lean &lt;file.lean&gt;</code>으로 0-sorry 기계 검증되는 정리 코드</p>
           </div>
-          <div class="lean-actions">
+          <div class="header-actions">
             <button id="btn-copy-lean" class="btn-ghost" type="button">Copy .lean</button>
             <button id="btn-download-lean" class="btn-primary" type="button">Download .lean</button>
           </div>
-        </div>
+        </header>
         <pre id="lean-code" class="lean-code"></pre>
-      </div>
-    </section>
-  </main>
+      </section>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
