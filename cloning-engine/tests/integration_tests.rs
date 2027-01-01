@@ -390,3 +390,31 @@ fn snapgene_dna_binary_parser_and_auto_recommender_verified() {
     assert_eq!(proto_kod.gel_guide.agarose_pct, "1.0% Agarose");
     assert_eq!(proto_kod.master_mix_50ul.len(), 8);
 }
+
+#[test]
+fn multi_insert_1_to_4_elpis_assembly_verified() {
+    use cloning_engine::designer::design_multi_insert_assembly;
+    let plasmid = parse_strand(REAL_PLASMID_7235).unwrap();
+    let cond = PcrConditions::default();
+    let ins_pool = vec![
+        ("Insert 1 (Tag)".to_string(), parse_strand("ATGAGCGATACTAGCTGTACCTTCCCATCATCTGACGGAATCTTCTGGAAGCACTGGATTCAGAC").unwrap()),
+        ("Insert 2 (Linker)".to_string(), parse_strand("GGTGGCGGAGGTAGCGGAGGTGGCGGATCTGGCGGTGGAGGGTCCACTAAGGACGGCCAGTGTGG").unwrap()),
+        ("Insert 3 (DomainA)".to_string(), parse_strand("CACCACTCTGCAGCAGCACCTGATCGATGGGCGGGATATGATCATCATTAGGATGCCCAAGGACT").unwrap()),
+        ("Insert 4 (Reporter)".to_string(), parse_strand("TTTCCGCAGGCAAGCCGTTTCCTGTTCAAACAGAATCGTGTGCGCATGATTGTTGATTGTAATGC").unwrap()),
+    ];
+    for count in 1..=4 {
+        let res = design_multi_insert_assembly(
+            &plasmid,
+            2136,
+            &ins_pool[..count],
+            OverlapAssemblyKit::ElpisOverlapCloner37C,
+            &cond,
+        )
+        .expect("1..4 insert ELPIS assembly should pass UniqueRingGraph & 37C gate");
+        assert_eq!(res.fragment_count, count + 1);
+        assert_eq!(res.insert_primers.len(), count);
+        assert_eq!(res.junctions.len(), count + 1);
+        assert!(res.unique_ring_verified);
+        assert_eq!(res.overlap_bp, if count >= 3 { 20 } else { 18 });
+    }
+}

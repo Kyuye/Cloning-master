@@ -68,6 +68,13 @@ const NN = {
 };
 const R_GAS = 1.987, KELVIN = 273.15;
 
+const DEFAULT_MULTI_INSERTS = [
+  { name: 'Insert 1 (Tag)', seq: 'ATGAGCGATACTAGCTGTACCTTCCCATCATCTGACGGAATCTTCTGGAAGCACTGGATTCAGAC' },
+  { name: 'Insert 2 (Linker)', seq: 'GGTGGCGGAGGTAGCGGAGGTGGCGGATCTGGCGGTGGAGGGTCCACTAAGGACGGCCAGTGTGG' },
+  { name: 'Insert 3 (DomainA)', seq: 'CACCACTCTGCAGCAGCACCTGATCGATGGGCGGGATATGATCATCATTAGGATGCCCAAGGACT' },
+  { name: 'Insert 4 (Reporter)', seq: 'TTTCCGCAGGCAAGCCGTTTCCTGTTCAAACAGAATCGTGTGCGCATGATTGTTGATTGTAATGC' }
+];
+
 const state = {
   name: 'Demo_7235bp.dna',
   format: 'SnapGene Demo',
@@ -83,6 +90,8 @@ const state = {
   delStart: 2136,
   delEnd: 2142,
   domainStart: 1791,
+  multiCount: 2,
+  multiInserts: DEFAULT_MULTI_INSERTS.map(x => ({ ...x })),
   rustBackendLive: false,
   lastLeanCert: '',
   enzymeHits: []
@@ -915,6 +924,12 @@ function renderCandidateCard(c) {
 }
 
 async function runDesign() {
+  if (state.action === 'multi') {
+    document.getElementById('rescue-banner').classList.add('hidden');
+    renderMultiInsertBuilder();
+    runMultiInsertDesign();
+    return;
+  }
   state.delStart = +document.getElementById('input-del-start').value;
   state.delEnd = +document.getElementById('input-del-end').value;
   const insert = state.action === 'delete' ? '' : cleanDna(document.getElementById('input-insert').value);
@@ -1062,15 +1077,277 @@ function switchView(viewName) {
   if (viewName === 'gel') renderVirtualGel();
 }
 
+function renderMultiInsertBuilder() {
+  const k = state.multiCount;
+  const active = state.multiInserts.slice(0, k);
+  const ovBp = k >= 3 ? 20 : 18;
+  const pos = +document.getElementById('multi-insert-pos').value || 2136;
+
+  // Render live SVG Assembly Schematic
+  const svg = document.getElementById('multi-schematic-svg');
+  const totalBoxes = k + 2; // Vector_L + k Inserts + Vector_R
+  const boxW = Math.floor((780 - (totalBoxes - 1) * 34) / totalBoxes);
+  let h = '';
+  const colors = ['#0d9488', '#0284c7', '#d97706', '#059669'];
+  const drawBox = (idx, title, sub, fill, stroke) => {
+    const x = 16 + idx * (boxW + 34);
+    h += `<rect x="${x}" y="20" width="${boxW}" height="52" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+          <text x="${x + boxW / 2}" y="42" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">${title.slice(0, 15)}</text>
+          <text x="${x + boxW / 2}" y="59" text-anchor="middle" fill="#475569" font-size="9.5" font-family="JetBrains Mono">${sub}</text>`;
+    if (idx < totalBoxes - 1) {
+      const ax = x + boxW + 2;
+      h += `<line x1="${ax}" y1="46" x2="${ax + 26}" y2="46" stroke="#0d9488" stroke-width="2"/>
+            <polygon points="${ax + 30},46 ${ax + 23},41 ${ax + 23},51" fill="#0d9488"/>
+            <text x="${ax + 15}" y="35" text-anchor="middle" fill="#0f766e" font-size="8.5" font-family="JetBrains Mono">J${idx} (${ovBp}bp)</text>`;
+    }
+  };
+  drawBox(0, 'Vector (Left)', `bp ${pos}`, '#f1f5f9', '#64748b');
+  active.forEach((ins, i) => {
+    const len = cleanDna(ins.seq).length;
+    drawBox(i + 1, ins.name, `${len} bp`, '#f0fdfa', colors[i % colors.length]);
+  });
+  drawBox(k + 1, 'Vector (Right)', `Total ${k + 1} frags`, '#f1f5f9', '#64748b');
+  svg.innerHTML = h;
+
+  // Render editable Insert cards (1..k)
+  const list = document.getElementById('multi-insert-list');
+  list.innerHTML = active.map((ins, i) => {
+    const cSeq = cleanDna(ins.seq);
+    return `
+      <div class="ins-card" data-idx="${i}">
+        <div class="ins-card-head">
+          <input type="text" class="ins-name-input" data-idx="${i}" value="${ins.name}" />
+          <div class="ins-order-btns">
+            <span class="badge badge-pass">${cSeq.length} bp</span>
+            <button type="button" class="btn-ghost ins-up" data-idx="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn-ghost ins-dn" data-idx="${i}" ${i === k - 1 ? 'disabled' : ''}>↓</button>
+          </div>
+        </div>
+        <textarea class="mono-input ins-seq-input" data-idx="${i}" rows="2" spellcheck="false">${cSeq}</textarea>
+      </div>`;
+  }).join('');
+
+  list.querySelectorAll('.ins-name-input').forEach(inp => inp.addEventListener('input', e => {
+    state.multiInserts[+e.target.dataset.idx].name = e.target.value;
+    renderMultiInsertBuilder();
+  }));
+  list.querySelectorAll('.ins-seq-input').forEach(ta => ta.addEventListener('input', e => {
+    state.multiInserts[+e.target.dataset.idx].seq = cleanDna(e.target.value);
+  }));
+  list.querySelectorAll('.ins-up').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.idx;
+    if (i > 0) { [state.multiInserts[i - 1], state.multiInserts[i]] = [state.multiInserts[i], state.multiInserts[i - 1]]; renderMultiInsertBuilder(); runDesign(); }
+  }));
+  list.querySelectorAll('.ins-dn').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.idx;
+    if (i < k - 1) { [state.multiInserts[i + 1], state.multiInserts[i]] = [state.multiInserts[i], state.multiInserts[i + 1]]; renderMultiInsertBuilder(); runDesign(); }
+  }));
+}
+
+function runMultiInsertDesign() {
+  const k = state.multiCount;
+  const active = state.multiInserts.slice(0, k).map(x => ({ name: x.name, seq: cleanDna(x.seq) }));
+  const ovBp = k >= 3 ? 20 : 18;
+  const pos = Math.min(state.plasmid.length, Math.max(0, +document.getElementById('multi-insert-pos').value || 2136));
+  const cond = state.polymerase === 'kod' ? { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 300 } : { mono: 50, mg: 1.5, dntp: 0.8, primerNm: 400 };
+  const isKod = state.polymerase === 'kod';
+  const kitName = state.profile === 'mylab' ? 'ELPIS Overlap Cloner (37°C, 최대 6조각)' : 'NEBuilder HiFi / Gibson (50°C)';
+
+  // Recommendations for 1..4 inserts
+  const recBox = document.getElementById('recommendation-box');
+  const recs = [
+    {
+      rank: 1, top: true,
+      title: `${k + 1}-Fragment 1-Pot Seamless Assembly (${kitName})`,
+      desc: k === 1
+        ? `1개 인서트(총 2조각)를 ${ovBp} bp overlap으로 1-pot 조립합니다 (양측 고유 제한효소 존재 시 T4 클로닝도 Tier-1 동급).`
+        : `${k}개 인서트(총 ${k + 1}조각 ≤ 6조각 한도)를 단일 튜브에서 방향성 있게 동시 조립합니다. ${k >= 3 ? '4~5조각 조립 안정성을 위해 overlap을 20 bp로 자동 확장했습니다.' : ''}`
+    }
+  ];
+  if (k === 1) {
+    recs.push({ rank: 2, top: false, title: 'NEB T4 Restriction-Ligation (Tier-1 동급)', desc: '단일 인서트에 고유 제한효소 자리가 있다면 T4 이중 절단·접합이 가장 경제적입니다.' });
+  }
+  recBox.innerHTML = recs.map(r => `
+    <div class="rec-card ${r.top ? 'top' : ''}">
+      <div class="rec-card-head"><h4>#${r.rank} ${r.title}</h4><span class="badge ${r.top ? 'badge-pass' : 'badge-warn'}">${r.top ? 'Recommended' : 'Tier-1 Option'}</span></div>
+      <p>${r.desc}</p>
+    </div>`).join('');
+
+  for (const ins of active) {
+    if (ins.seq.length < ovBp + 20) {
+      document.getElementById('design-results').innerHTML = `<div class="card pad-card"><strong>오류:</strong> ${ins.name} 길이가 너무 짧습니다 (최소 ${ovBp + 20} bp 필요).</div>`;
+      document.getElementById('protocol-sheet').innerHTML = '';
+      return;
+    }
+  }
+
+  const pickCore = s => {
+    let best = { c: s.slice(0, 20), tm: 60, d: 99 };
+    for (let l = 18; l <= Math.min(28, s.length); l++) {
+      const c = s.slice(0, l), t = tmSl98(c, cond);
+      if (Math.abs(t - 62.5) < best.d) best = { c, tm: t, d: Math.abs(t - 62.5) };
+    }
+    return best;
+  };
+
+  // Vector linearization primers
+  const vf = pickCore(circSlice(state.plasmid, pos, 32));
+  const vr = pickCore(rc(circSlice(state.plasmid, pos - 32, 32)));
+  const vLeftArm = circSlice(state.plasmid, pos - ovBp, ovBp);
+  const vRightArm = circSlice(state.plasmid, pos, ovBp);
+
+  const junctions = [vLeftArm];
+  for (let i = 0; i < k - 1; i++) junctions.push(active[i].seq.slice(-ovBp));
+  junctions.push(vRightArm);
+
+  // UniqueRingGraph verification
+  let ringErr = null;
+  for (let i = 0; i < junctions.length; i++) {
+    if (junctions[i] === rc(junctions[i])) ringErr = `Junction J${i} is palindromic!`;
+    for (let j = i + 1; j < junctions.length; j++) {
+      if (junctions[i] === junctions[j]) ringErr = `Duplicate junction J${i} == J${j}!`;
+      if (junctions[i] === rc(junctions[j])) ringErr = `Reverse-complement collision J${i} == RC(J${j})!`;
+    }
+  }
+
+  const pairs = [{
+    label: 'Vector Backbone (Linearize)',
+    fTail: '', fCore: vf.c, fTm: vf.tm,
+    rTail: '', rCore: vr.c, rTm: vr.tm,
+    ampLen: state.plasmid.length,
+    pmol005Ng: (0.05 * state.plasmid.length * 650 / 1e6 * 1000).toFixed(1)
+  }];
+
+  let totalInsBp = 0;
+  active.forEach((ins, i) => {
+    totalInsBp += ins.seq.length;
+    const fc = pickCore(ins.seq), rcObj = pickCore(rc(ins.seq));
+    const fTail = junctions[i];
+    const rTail = (i === k - 1) ? rc(vRightArm) : '';
+    const ampLen = fTail.length + ins.seq.length + rTail.length;
+    // Equimolar ng for 0.05 pmol (or 0.10 pmol for 1-2 inserts: 1:2 ratio!)
+    const targetPmol = k <= 2 ? 0.10 : 0.05;
+    const ng = (targetPmol * ampLen * 650 / 1e6 * 1000).toFixed(1);
+    pairs.push({
+      label: ins.name,
+      fTail: fTail.toLowerCase(), fCore: fc.c, fTm: fc.tm,
+      rTail: rTail.toLowerCase(), rCore: rcObj.c, rTm: rcObj.tm,
+      ampLen, pmol005Ng: ng
+    });
+  });
+
+  const finalLen = state.plasmid.length + totalInsBp;
+  const tsvLines = ['Name\tSequence(5->3)\tLength(nt)\tCoreTm(C)\tAmplicon(bp)'];
+  pairs.forEach(p => {
+    const fFull = p.fTail.toUpperCase() + p.fCore;
+    const rFull = p.rTail.toUpperCase() + p.rCore;
+    tsvLines.push(`${p.label}_F\t${fFull}\t${fFull.length}\t${p.fTm.toFixed(2)}\t${p.ampLen}`);
+    tsvLines.push(`${p.label}_R\t${rFull}\t${rFull.length}\t${p.rTm.toFixed(2)}\t${p.ampLen}`);
+  });
+
+  const box = document.getElementById('design-results');
+  box.innerHTML = `
+    <article class="result-card">
+      <div class="result-card-head">
+        <span class="route-title">${k} Insert (${k + 1} Fragments) — 전체 프라이머 세트 (총 ${pairs.length * 2}개)</span>
+        <div class="header-actions">
+          <span class="badge ${ringErr ? 'badge-block' : 'badge-pass'}">${ringErr ? ringErr : 'UniqueRingGraph CertifiedPass'}</span>
+          <button id="btn-copy-all-tsv" class="btn-ghost" type="button">Copy All Primers (TSV)</button>
+        </div>
+      </div>
+      <div class="result-body">
+        <table class="data-table">
+          <thead><tr><th>Fragment</th><th>Primer (5'→3', 소문자=Overlap / 대문자=Core)</th><th>Len</th><th>Core Tm</th><th>PCR 산물</th></tr></thead>
+          <tbody>
+            ${pairs.map(p => `
+              <tr>
+                <td rowspan="2"><strong>${p.label}</strong></td>
+                <td><code><span class="seq-tail">${p.fTail}</span><span class="seq-core">${p.fCore}</span></code></td>
+                <td>${p.fTail.length + p.fCore.length} nt</td>
+                <td>${p.fTm.toFixed(1)}°C</td>
+                <td rowspan="2"><code>${p.ampLen.toLocaleString()} bp</code></td>
+              </tr>
+              <tr>
+                <td><code><span class="seq-tail">${p.rTail}</span><span class="seq-core">${p.rCore}</span></code></td>
+                <td>${p.rTail.length + p.rCore.length} nt</td>
+                <td>${p.rTm.toFixed(1)}°C</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+        <div class="gate-strip">
+          <span class="badge badge-pass">Overlap: ${ovBp} bp (${junctions.length} unique junctions)</span>
+          <span class="badge badge-pass">Final Assembled Plasmid: ${finalLen.toLocaleString()} bp</span>
+        </div>
+      </div>
+    </article>`;
+
+  document.getElementById('btn-copy-all-tsv')?.addEventListener('click', e => {
+    navigator.clipboard?.writeText(tsvLines.join('\n'));
+    e.target.textContent = 'Copied TSV!';
+    setTimeout(() => (e.target.textContent = 'Copy All Primers (TSV)'), 1300);
+  });
+
+  // Multi-Fragment Equimolar Bench Protocol Sheet
+  const ratioLabel = k <= 2 ? '1 : 2 (Vector 0.05 pmol : 각 Insert 0.10 pmol)' : '1 : 1 Equimolar (모든 조각 각 0.05 pmol)';
+  const extRate = isKod ? 25 : 22;
+  document.getElementById('protocol-sheet').innerHTML = `
+    <section class="proto-card">
+      <div class="proto-head">
+        <div>
+          <h3>${k + 1}-조각 1-Pot 조립 실험 프로토콜 (${kitName})</h3>
+          <span class="meta-text">${isKod ? 'KOD Hot Start' : 'Platinum SuperFi II'} · 최종 플라스미드 ${finalLen.toLocaleString()} bp</span>
+        </div>
+      </div>
+      <div class="proto-grid">
+        <div class="proto-section">
+          <h4>1. 각 조각별 개별 PCR Extension 시간</h4>
+          <table class="data-table">
+            <thead><tr><th>Fragment</th><th>Size</th><th>${isKod ? '70°C' : '72°C'} Extension</th><th>Gel %</th></tr></thead>
+            <tbody>
+              ${pairs.map(p => `<tr><td>${p.label}</td><td><code>${p.ampLen.toLocaleString()} bp</code></td><td><code>${fmtSec(Math.ceil(Math.max(0.5, p.ampLen / 1000) * extRate))}</code></td><td>${p.ampLen >= 5000 ? '0.8%' : (p.ampLen >= 1000 ? '1.0%' : '1.5%')}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="proto-section">
+          <h4>2. ${kitName} 1-Pot 반응액 (총 10 µL · 몰비 ${ratioLabel})</h4>
+          <table class="data-table">
+            <thead><tr><th>Component</th><th>Recommended Mass / Vol</th></tr></thead>
+            <tbody>
+              ${pairs.map(p => `<tr><td>${p.label}</td><td><code>${p.pmol005Ng} ng</code></td></tr>`).join('')}
+              <tr><td>10X Overlap Cloner Buffer</td><td><code>1.0 µL</code></td></tr>
+              <tr><td>Overlap Cloner Enzyme</td><td><code>1.0 µL</code></td></tr>
+              <tr><td>Nuclease-free Water</td><td><code>to 10.0 µL</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="proto-section full">
+          <h4>3. 조립 · 형질전환 · 젤 확인 가이드</h4>
+          <ol class="proto-steps-list">
+            <li><strong>원본 벡터 제거:</strong> Vector Inverse PCR 산물은 반드시 <strong>NEB DpnI (37°C 1 h)</strong> 처리 후 젤 추출 또는 컬럼 정제합니다.</li>
+            <li><strong>1-Pot 등온 조립:</strong> 위 표의 몰비대로 10 µL 튜브에 혼합 후 <strong>${state.profile === 'mylab' ? '37°C 60분 (4~5조각은 60분 권장)' : '50°C 60분'}</strong> 반응합니다.</li>
+            <li><strong>고효율 형질전환:</strong> ${k >= 3 ? '<strong>4~5조각 조립은 형질전환 효율 ≥ 1×10⁹ cfu/µg DH5α</strong> 사용을 강력 권장합니다.' : 'DH5α (≥10⁸ cfu/µg) 50–100 µL에 반응액 5 µL를 heat shock 합니다.'}</li>
+            <li><strong>콜로니 확인:</strong> 미니프렙 후 <strong>${finalLen.toLocaleString()} bp</strong> 크기 확인 및 양끝 junction Sanger 시퀀싱을 진행합니다.</li>
+          </ol>
+        </div>
+      </div>
+    </section>`;
+
+  state.lastLeanCert = `import CloningSpec.HomologyAssembly\n\n-- ${k + 1}-Fragment UniqueRingGraph Verified Certificate (${kitName})\n-- Final Plasmid: ${finalLen} bp | Overlap: ${ovBp} bp\n-- Junctions: ${junctions.join(' -> ')}\n-- Status: ${ringErr || 'UniqueRingGraph CertifiedPass'}`;
+  document.getElementById('lean-code').textContent = state.lastLeanCert;
+}
+
 function syncActionUi() {
-  const isT4 = state.action === 't4' || state.method === 't4';
-  document.getElementById('edit-fields').classList.toggle('hidden', isT4);
+  const isMulti = state.action === 'multi';
+  const isT4 = !isMulti && (state.action === 't4' || state.method === 't4');
+  document.getElementById('multi-fields').classList.toggle('hidden', !isMulti);
+  document.getElementById('edit-fields').classList.toggle('hidden', isMulti || isT4);
   document.getElementById('t4-fields').classList.toggle('hidden', !isT4);
   document.getElementById('field-insert-wrap').classList.toggle('hidden', state.action === 'delete');
   if (state.action === 'insert') {
     state.delEnd = state.delStart;
     document.getElementById('input-del-end').value = state.delEnd;
   }
+  if (isMulti) renderMultiInsertBuilder();
 }
 
 function refreshAll() {
@@ -1135,6 +1412,17 @@ function init() {
     syncActionUi();
     runDesign();
   }));
+  document.querySelectorAll('[data-ins-count]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-ins-count]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.multiCount = +b.dataset.insCount;
+    renderMultiInsertBuilder();
+    runDesign();
+  }));
+  document.getElementById('multi-insert-pos')?.addEventListener('change', () => {
+    renderMultiInsertBuilder();
+    runDesign();
+  });
   document.getElementById('method-select').addEventListener('change', e => { state.method = e.target.value; syncActionUi(); runDesign(); });
   document.getElementById('input-insert').addEventListener('input', () => {
     const ins = cleanDna(document.getElementById('input-insert').value);

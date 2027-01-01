@@ -809,3 +809,135 @@ pub fn verify_multi_fragment_ring(
     }
     Ok(())
 }
+
+#[derive(Clone, Debug)]
+pub struct FragmentPrimerPair {
+    pub label: String,
+    pub fwd_tail: String,
+    pub fwd_core: String,
+    pub fwd_core_tm_c: f64,
+    pub rev_tail: String,
+    pub rev_core: String,
+    pub rev_core_tm_c: f64,
+    pub amplicon_len: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct MultiInsertDesign {
+    pub fragment_count: usize,
+    pub overlap_bp: usize,
+    pub junctions: Vec<String>,
+    pub vector_primers: FragmentPrimerPair,
+    pub insert_primers: Vec<FragmentPrimerPair>,
+    pub final_plasmid_len: usize,
+    pub unique_ring_verified: bool,
+}
+
+/// Designs a complete 1-to-4 insert (2-to-5 total fragment) seamless Overlap Cloner / Gibson
+/// primer set, verifying `UniqueRingGraph` and the kit's reaction temperature (37 °C / 50 °C)
+/// across every junction.
+pub fn design_multi_insert_assembly(
+    vector: &[Base],
+    insert_pos: usize,
+    inserts: &[(String, Vec<Base>)],
+    kit: OverlapAssemblyKit,
+    cond: &PcrConditions,
+) -> Result<MultiInsertDesign, String> {
+    let k = inserts.len();
+    if !(1..=4).contains(&k) {
+        return Err(format!("Insert count {k} must be between 1 and 4"));
+    }
+    let ov_bp = if k >= 3 { 20 } else { 18 };
+    let n = vector.len();
+    if n < 60 || insert_pos > n {
+        return Err("Invalid vector or insertion coordinate".into());
+    }
+    for (name, seq) in inserts {
+        if seq.len() < ov_bp + 20 {
+            return Err(format!("Insert '{name}' is too short (need >= {} bp)", ov_bp + 20));
+        }
+    }
+
+    let pick_core = |s: &[Base]| -> Result<(Vec<Base>, f64), String> {
+        let mut best: Option<(Vec<Base>, f64, f64)> = None;
+        for l in 18..=28.min(s.len()) {
+            let core = s[..l].to_vec();
+            let tm = tm_sl98(&core, cond).map_err(|_| "thermo error")?;
+            let dist = (tm - 62.5).abs();
+            if best.as_ref().map_or(true, |b| dist < b.2) {
+                best = Some((core, tm, dist));
+            }
+        }
+        best.map(|(c, t, _)| (c, t))
+            .ok_or_else(|| "Sequence too short for core".into())
+    };
+
+    // Linearized vector: right from insert_pos wrapping around to insert_pos
+    let vec_right = circular_slice(vector, insert_pos, 32);
+    let vec_left = circular_slice(vector, (insert_pos + n - 32) % n, 32);
+    let (vf_core, vf_tm) = pick_core(&vec_right)?;
+    let (vr_core, vr_tm) = pick_core(&revcomp(&vec_left))?;
+
+    let vector_primers = FragmentPrimerPair {
+        label: "Vector Backbone (Linearize)".into(),
+        fwd_tail: String::new(),
+        fwd_core: format_strand(&vf_core),
+        fwd_core_tm_c: vf_tm,
+        rev_tail: String::new(),
+        rev_core: format_strand(&vr_core),
+        rev_core_tm_c: vr_tm,
+        amplicon_len: n,
+    };
+
+    // Build junctions:
+    // J_0 = vector left end (last ov_bp before insert_pos)
+    // J_i (1..k-1) = last ov_bp of insert_{i-1}
+    // J_k = vector right start (first ov_bp at insert_pos)
+    let v_left_arm = circular_slice(vector, (insert_pos + n - ov_bp) % n, ov_bp);
+    let v_right_arm = circular_slice(vector, insert_pos, ov_bp);
+    let mut junction_vecs: Vec<Vec<Base>> = Vec::with_capacity(k + 1);
+    junction_vecs.push(v_left_arm.clone());
+    for i in 0..(k - 1) {
+        let s = &inserts[i].1;
+        junction_vecs.push(s[s.len() - ov_bp..].to_vec());
+    }
+    junction_vecs.push(v_right_arm.clone());
+
+    // Verify UniqueRingGraph + 37C/50C kit safety across all k+1 junctions
+    verify_multi_fragment_ring(&junction_vecs, kit, cond)?;
+
+    let mut insert_primers = Vec::with_capacity(k);
+    let mut total_ins_bp = 0usize;
+    for (i, (name, seq)) in inserts.iter().enumerate() {
+        total_ins_bp += seq.len();
+        let (fc, ftm) = pick_core(seq)?;
+        let (rcore, rtm) = pick_core(&revcomp(seq))?;
+        let f_tail = &junction_vecs[i];
+        // Only final insert carries v_right_arm on its reverse primer (single-side overlap avoids double-tailing!)
+        let r_tail = if i + 1 == k {
+            revcomp(&v_right_arm)
+        } else {
+            Vec::new()
+        };
+        insert_primers.push(FragmentPrimerPair {
+            label: name.clone(),
+            fwd_tail: format_strand(f_tail).to_lowercase(),
+            fwd_core: format_strand(&fc),
+            fwd_core_tm_c: ftm,
+            rev_tail: format_strand(&r_tail).to_lowercase(),
+            rev_core: format_strand(&rcore),
+            rev_core_tm_c: rtm,
+            amplicon_len: f_tail.len() + seq.len() + r_tail.len(),
+        });
+    }
+
+    Ok(MultiInsertDesign {
+        fragment_count: k + 1,
+        overlap_bp: ov_bp,
+        junctions: junction_vecs.iter().map(|j| format_strand(j)).collect(),
+        vector_primers,
+        insert_primers,
+        final_plasmid_len: n + total_ins_bp,
+        unique_ring_verified: true,
+    })
+}

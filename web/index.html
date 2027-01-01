@@ -193,6 +193,7 @@
                 <button class="pill-btn active" data-action="substitute">치환 / 변이 (Substitute)</button>
                 <button class="pill-btn" data-action="insert">삽입 / 링커 (Insert)</button>
                 <button class="pill-btn" data-action="t4">T4 클로닝 (T4 Ligation)</button>
+                <button class="pill-btn" data-action="multi">다중 조립 (1~4 Inserts)</button>
               </div>
             </div>
 
@@ -252,6 +253,31 @@
               <label for="t4-insert-seq">Insert Coding Sequence (5' → 3')</label>
               <textarea id="t4-insert-seq" rows="2" class="mono-input" spellcheck="false">ATGAGCGATACTAGCTGTACCTTCCCATCATCTGACGGAATCTTCTGGAAGCACTGGATTCAGACTAAGGACGGCCAGTGTGGCAGCCCACTGGTGAGCACACGAGACGGATTCATCGTGGGG</textarea>
             </div>
+          </div>
+
+          <!-- Multi-Insert (1..4 Inserts) High-UX Assembly Builder -->
+          <div id="multi-fields" class="multi-builder hidden">
+            <div class="multi-toolbar">
+              <div>
+                <div class="step-label">Insert 개수 선택 (Vector + 1~4 Inserts = 총 2~5 조각 · ELPIS 6조각 한도 내)</div>
+                <div class="pill-group" role="group" aria-label="Insert count">
+                  <button class="pill-btn" data-ins-count="1">1 Insert (2조각)</button>
+                  <button class="pill-btn active" data-ins-count="2">2 Inserts (3조각)</button>
+                  <button class="pill-btn" data-ins-count="3">3 Inserts (4조각)</button>
+                  <button class="pill-btn" data-ins-count="4">4 Inserts (5조각)</button>
+                </div>
+              </div>
+              <div class="field" style="min-width:160px">
+                <label for="multi-insert-pos">Vector 삽입 위치 (0-based bp)</label>
+                <input id="multi-insert-pos" type="number" value="2136" min="0" />
+              </div>
+            </div>
+
+            <div class="schematic-wrap">
+              <svg id="multi-schematic-svg" viewBox="0 0 820 96" role="img" aria-label="Multi-fragment assembly ring schematic"></svg>
+            </div>
+
+            <div id="multi-insert-list" class="multi-insert-list"></div>
           </div>
 
           <div class="action-bar">
