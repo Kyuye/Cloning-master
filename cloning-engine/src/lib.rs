@@ -6,6 +6,7 @@
 pub mod base;
 pub mod designer;
 pub mod enzymes;
+pub mod json;
 pub mod profiles;
 pub mod specificity;
 pub mod thermo;
